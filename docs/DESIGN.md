@@ -1,0 +1,18 @@
+# DESIGN — Proposed design system
+
+Design for busy administrative staff: desktop-first, responsive at tablet/mobile, readable in dense data views, Indonesian UI. Preserve the client's three main work-stage cards. Do not treat illustrative client screenshot values as real data. All tokens below are proposals; confirm against actual agency brand assets before visual freeze.
+
+## Tokens
+- Primary/nav: #142B45; action: #0F766E; background: #F4F7FB; surface: #FFFFFF; text: #172B43; secondary text: #475569; border: #DCE3EB. Status colors must be accompanied by text, with contrast tested (not color alone).
+- Typography: Inter or approved local font with system fallback. Body 14–16px, headings 20–28px, table labels 12–14px; avoid tiny unreadable text.
+- Jarak antarelemen menggunakan kelipatan 4 px. Radius sudut kontrol maksimal 4 px sesuai pilihan pemilik. Panel tahap memakai radius 8 px. Gunakan warna solid untuk latar, teks, tombol, dan keadaan interaktif. Bayangan ringan hanya untuk lapisan yang menutupi konten.
+- Icons: Lucide, consistent stroke, label important actions. Avoid emoji in UI. Motion 120–200ms for meaningful transitions; respect reduced motion.
+
+## Layout
+- Desktop shell: persistent sidebar (~240px), top search/actions, page title/breadcrumbs, work content; collapse navigation on smaller screens. Dashboard shows Perencanaan, Pelaksanaan, Pencairan prominently; APBD/APBD-P are tabs or submenu within Pelaksanaan.
+- Package list: functional toolbar, search/filter, semantic table, status text and document counts derived from data, pagination, row detail action. On narrow screens, provide accessible scrolling or a meaningful condensed view, not clipped controls.
+- Package detail: identity, seven folders, actual file list with actions and access checks. Correspondence: form plus review history/status; show only permitted actions. Pencairan: package list with status/detail. Verify final UI against the client structure.
+- All data views: loading, empty, error, success, disabled/unauthorized states; confirmation for destructive actions; distinguish unavailable feature from working action.
+
+## Accessibility
+Target WCAG 2.2 AA. Test contrast, keyboard focus, labels, accessible dialogs, table semantics, form errors and mobile zoom. Review screenshots at 1440, 1024 and 390px (proposed baselines) and real interactions. Never claim visual QA without actual browser evidence.

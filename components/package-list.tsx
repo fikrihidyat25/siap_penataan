@@ -1,0 +1,181 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  listPackages,
+  packageListUrl,
+  packagePageSize,
+  type PackageFilters,
+} from "@/lib/packages";
+import { PackageCreate } from "@/components/package-create";
+
+export function PackageList({ filters }: { filters: PackageFilters }) {
+  const { stage, budget, query, status, year, page } = filters;
+  const [result, setResult] =
+    useState<Awaited<ReturnType<typeof listPackages>>>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    listPackages(filters)
+      .then((data) => {
+        if (active) setResult(data);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [filters, attempt]);
+  function pageUrl(target: number) {
+    const params = new URLSearchParams({ tahap: stage, hal: String(target) });
+    if (budget) params.set("anggaran", budget);
+    if (query) params.set("q", query);
+    if (year) params.set("tahun", String(year));
+    if (status) params.set("status", status);
+    return "/paket?" + params;
+  }
+  return (
+    <>
+      <div className="page-heading">
+        <h1>Paket {stage.toLowerCase()}</h1>
+      </div>
+      {stage === "Pelaksanaan" && (
+        <nav aria-label="Sumber anggaran" className="mb-5 flex gap-2">
+          {(["APBD", "APBD-P"] as const).map((b) => (
+            <Link
+              aria-current={budget === b ? "page" : undefined}
+              className={budget === b ? "button-primary" : "button-secondary"}
+              href={packageListUrl(stage, b)}
+              key={b}
+            >
+              {b}
+            </Link>
+          ))}
+        </nav>
+      )}
+      <PackageCreate stage={stage} budget={budget} />
+      <form action="/paket" className="mb-4 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="tahap" value={stage} />
+        {budget && <input type="hidden" name="anggaran" value={budget} />}
+        <label className="label grow">
+          Nama atau kode paket
+          <input
+            type="search"
+            name="q"
+            defaultValue={query}
+            maxLength={200}
+            className="input mt-1 block w-full"
+          />
+        </label>
+        <label className="label">
+          Tahun anggaran
+          <input
+            type="number"
+            name="tahun"
+            min="1000"
+            max="9999"
+            defaultValue={year ?? ""}
+            className="input mt-1 block w-28"
+          />
+        </label>
+        <label className="label">
+          Status pekerjaan
+          <input
+            name="status"
+            maxLength={100}
+            defaultValue={status}
+            className="input mt-1 block w-full"
+          />
+        </label>
+        <button className="button-secondary">Terapkan filter</button>
+        {(query || year || status) && (
+          <Link
+            className="action-link py-2"
+            href={packageListUrl(stage, budget)}
+          >
+            Hapus filter
+          </Link>
+        )}
+      </form>
+      {failed ? (
+        <div className="notice" role="alert">
+          Daftar paket gagal dimuat.{" "}
+          <button
+            className="action-link"
+            onClick={() => {
+              setFailed(false);
+              retry(attempt + 1);
+            }}
+          >
+            Coba lagi
+          </button>
+        </div>
+      ) : !result ? (
+        <p role="status">Memuat paket…</p>
+      ) : !result.rows.length ? (
+        <p role="status" className="border-y border-line bg-surface p-4">
+          {page > 1
+            ? "Halaman ini kosong."
+            : query || year || status
+              ? "Tidak ada paket yang cocok dengan filter."
+              : "Belum ada paket di tahap ini."}
+        </p>
+      ) : (
+        <div className="overflow-x-auto border border-line bg-surface">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Daftar paket {stage}</caption>
+            <thead className="border-b border-line bg-canvas">
+              <tr>
+                {["Nama paket", "Kode", "Tahun", "Status", "Dokumen"].map((t) => (
+                  <th key={t} scope="col" className="p-3">
+                    {t}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {result.rows.map((row) => (
+                <tr className="border-b border-line last:border-0" key={row.id}>
+                  <td className="p-3">
+                    <Link
+                      className="action-link break-words"
+                      href={"/paket/" + row.id}
+                    >
+                      {row.name}
+                    </Link>
+                  </td>
+                  <td className="p-3">{row.code}</td>
+                  <td className="p-3">{row.fiscal_year}</td>
+                  <td className="p-3">{row.status}</td>
+                  <td className="p-3">{row.documentCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {result && (result.count > 0 || page > 1) && (
+        <nav
+          aria-label="Halaman paket"
+          className="mt-4 flex flex-wrap items-center gap-3 text-sm"
+        >
+          <span>
+            {result.count} paket · Halaman {page}
+          </span>
+          {page > 1 && (
+            <Link className="button-secondary" href={pageUrl(page - 1)}>
+              Sebelumnya
+            </Link>
+          )}
+          {page * packagePageSize < result.count && (
+            <Link className="button-secondary" href={pageUrl(page + 1)}>
+              Berikutnya
+            </Link>
+          )}
+        </nav>
+      )}
+    </>
+  );
+}

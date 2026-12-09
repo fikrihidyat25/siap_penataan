@@ -1,0 +1,89 @@
+import { createClient } from "@/lib/supabase/browser";
+
+export const stageNames = ["Perencanaan", "Pelaksanaan", "Pencairan"] as const;
+export type Stage = (typeof stageNames)[number];
+export type Budget = "APBD" | "APBD-P";
+export interface PackageFields {
+  name: string;
+  code: string;
+  fiscal_year: number;
+  status: string;
+  description: string;
+  stage: Stage;
+  budget_source: Budget | null;
+}
+export interface PackageRecord extends PackageFields {
+  id: string;
+}
+export interface Folder {
+  id: string;
+  name: string;
+  position: number;
+}
+export interface PackageFilters {
+  stage: Stage;
+  budget: Budget | null;
+  query: string;
+  year: number | null;
+  status: string;
+  page: number;
+}
+export const packagePageSize = 15;
+const fields =
+  "id,name,code,fiscal_year,status,description,stage,budget_source";
+type FolderCount = { documents: { count: number }[] };
+function literalPattern(value: string) {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+export async function listPackages(filters: PackageFilters) {
+  const start = (filters.page - 1) * packagePageSize;
+  let request = createClient()
+    .from("work_packages")
+    .select(`${fields},document_folders(documents(count))`, { count: "exact" })
+    .eq("stage", filters.stage)
+    .order("created_at", { ascending: false })
+    .order("id");
+  if (filters.budget) request = request.eq("budget_source", filters.budget);
+  if (filters.year) request = request.eq("fiscal_year", filters.year);
+  if (filters.query)
+    request = request.ilike(
+      "search_text",
+      "%" + literalPattern(filters.query) + "%",
+    );
+  if (filters.status) request = request.eq("status", filters.status);
+  const { data, error, count } = await request.range(
+    start,
+    start + packagePageSize - 1,
+  );
+  if (error) throw error;
+  const packages = data as (PackageRecord & { document_folders: FolderCount[] })[];
+  const rows = packages.map(({ document_folders, ...record }) => ({
+    ...record,
+    documentCount: document_folders.reduce((sum, folder) => sum + folder.documents[0].count, 0),
+  }));
+  return { rows, count: count ?? 0 };
+}
+export function packageListUrl(stage: Stage, budget?: Budget | null) {
+  const params = new URLSearchParams({ tahap: stage });
+  if (stage === "Pelaksanaan") params.set("anggaran", budget ?? "APBD");
+  return "/paket?" + params;
+}
+export async function getPackage(id: string) {
+  const { data, error } = await createClient()
+    .from("work_packages")
+    .select(fields + ",document_folders(id,name,position)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data as unknown as
+    (PackageRecord & { document_folders: Folder[] }) | null;
+}
+export async function createPackage(input: PackageFields) {
+  const { data, error } = await createClient()
+    .from("work_packages")
+    .insert(input)
+    .select("id")
+    .single();
+  if (error) throw error;
+  return String(data.id);
+}

@@ -1,0 +1,8 @@
+# SECURITY — Minimum guardrails (draft)
+
+- Default deny; authenticate all internal endpoints. Authorize every object, download, search, export, and workflow action server-side. Do not infer detailed permissions merely from role labels. Obtain an approved role/record matrix before implementing production access.
+- Use framework-supported session/auth controls, CSRF protection, secure cookies/TLS in production, password hashing, rate limits and approved session policies. No secrets in repo, frontend bundles, logs or shared prompts. Do not use real agency documents in test/dev.
+- Validate upload size, MIME/content, allowed extensions and filenames; reject unsafe paths and executable content. Store privately, apply malware screening per approved infrastructure and serve via controlled access. Prevent enumeration and cross-package access.
+- Keep append-only or tamper-resistant audit history for critical events, with actor/time/action and minimum sensitive data. Never silently edit past approval events. Prevent race conditions and unauthorized transitions.
+- Scope external service credentials minimally; never connect real Drive/TTE accounts or migrate/delete source data without approval. Verify ownership, scopes and retention. Public QR routes expose only approved verification metadata, with non-enumerable tokens and rate limits.
+- Review dependencies, secure deployment, least-privilege DB/service access, encrypted transport, backups and restore tests. Hosting, data classification, retention and agency security approval are unresolved. Do not declare production-ready until verified.
