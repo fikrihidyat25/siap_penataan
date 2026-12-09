@@ -7,6 +7,7 @@ Design for busy administrative staff: desktop-first, responsive at tablet/mobile
 - Typography: Inter or approved local font with system fallback. Body 14–16px, headings 20–28px, table labels 12–14px; avoid tiny unreadable text.
 - Jarak antarelemen menggunakan kelipatan 4 px. Radius sudut kontrol maksimal 4 px sesuai pilihan pemilik. Panel tahap memakai radius 8 px. Gunakan warna solid untuk latar, teks, tombol, dan keadaan interaktif. Bayangan ringan hanya untuk lapisan yang menutupi konten.
 - Icons: Lucide, consistent stroke, label important actions. Avoid emoji in UI. Motion 120–200ms for meaningful transitions; respect reduced motion.
+- Pada kartu folder di Detail Paket, gunakan ikon folder dua lapis sesuai referensi pengguna, dengan bagian depan kuning dan bagian belakang oranye.
 
 ## Layout
 - Desktop shell: persistent sidebar (~240px), top search/actions, page title/breadcrumbs, work content; collapse navigation on smaller screens. Dashboard shows Perencanaan, Pelaksanaan, Pencairan prominently; APBD/APBD-P are tabs or submenu within Pelaksanaan.

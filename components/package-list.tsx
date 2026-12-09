@@ -93,7 +93,7 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
         </label>
         {stage === "Perencanaan" && (
           <label className="label">
-            Folder terisi
+            Folder standar terisi
             <select
               className="input mt-1 block"
               name="folder"
@@ -153,7 +153,7 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                   "Surat",
                   ...(stage === "Pencairan" ? ["Pengajuan terakhir"] : []),
                   ...(stage === "Perencanaan"
-                    ? ["Folder terisi"]
+                    ? ["Folder standar terisi"]
                     : budget === "APBD-P"
                       ? ["Keterangan"]
                       : []),
@@ -194,7 +194,8 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                           {row.filled}/7
                         </summary>
                         <p>
-                          {row.folder_names.join(", ") || "Semua folder kosong"}
+                          {row.folder_names.join(", ") ||
+                            "Semua folder standar kosong"}
                         </p>
                       </details>
                     </td>

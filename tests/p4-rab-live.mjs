@@ -81,13 +81,23 @@ try {
   }
   const folders = page.getByRole("group", { name: "Pilih folder" });
   await folders.waitFor();
+  const folderNames = await folders
+    .getByRole("button")
+    .evaluateAll((items) =>
+      items.map((item) => item.getAttribute("aria-label")),
+    );
+  const standardFolders = [
+    "Usulan",
+    "Data Survey",
+    "Dokumen",
+    "RAB",
+    "Gambar",
+    "RKS",
+    "EE",
+  ];
   assert.deepEqual(
-    await folders
-      .getByRole("button")
-      .evaluateAll((items) =>
-        items.map((item) => item.getAttribute("aria-label")),
-      ),
-    ["Usulan", "Data Survey", "Dokumen", "RAB", "Gambar", "RKS", "EE"],
+    existingCode ? folderNames.slice(0, 7) : folderNames,
+    standardFolders,
   );
   await folders.getByRole("button", { name: "RAB", exact: true }).click();
   const title = "RAB uji " + code;

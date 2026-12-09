@@ -65,7 +65,7 @@ export async function listPackages(filters: PackageFilters) {
   if (error) throw error;
   const rows = data as (PackageRecord & {
     file_count: number;
-    disbursement_step:number|null;
+    disbursement_step: number | null;
     letter_count: number;
     filled: number;
     folder_names: string[];
@@ -96,4 +96,30 @@ export async function createPackage(input: PackageFields) {
     .single();
   if (error) throw error;
   return String(data.id);
+}
+
+export async function addPackageFolder(packageId: string, name: string) {
+  const { data, error } = await createClient().rpc("add_package_folder", {
+    pkg: packageId,
+    folder_name: name,
+  });
+  if (error) {
+    const messages: Record<string, string> = {
+      "23505": "Nama folder sudah dipakai di paket ini. Gunakan nama lain.",
+      "22023": "Isi nama folder dengan 1 sampai 80 karakter.",
+      "42501": "Akun aktif diperlukan untuk menambah folder.",
+      P0002: "Paket tidak ditemukan. Buka kembali daftar paket.",
+      PGRST202:
+        "Penambahan folder belum diaktifkan di database. Hubungi admin.",
+    };
+    throw new Error(
+      messages[error.code] ??
+        "Folder gagal disimpan. Periksa koneksi dan coba lagi.",
+    );
+  }
+  if (typeof data !== "string")
+    throw new Error(
+      "Hasil penyimpanan folder tidak dapat dibaca. Muat ulang detail paket.",
+    );
+  return data;
 }

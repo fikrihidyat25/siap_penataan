@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { Folder as FolderIcon } from "lucide-react";
 import { PackageOfficers } from "./package-officers";
+import { PackageFolderCreate } from "./package-folder-create";
 import { useWorkspaceAdmin } from "./workspace";
 import { LetterList } from "./letter-list";
 import { LinkLetter } from "./link-letter";
@@ -97,13 +97,22 @@ export function PackageDetail({ id }: { id: string }) {
             <dd className="break-words font-medium">{value}</dd>
           </div>
         ))}
+        {record.description.trim() && (
+          <div className="sm:col-span-4">
+            <dt className="text-sm text-muted">Informasi pekerjaan</dt>
+            <dd className="whitespace-pre-wrap break-words">
+              {record.description}
+            </dd>
+          </div>
+        )}
       </dl>
-      {record.description && (
-        <p className="mt-4 whitespace-pre-wrap break-words">
-          {record.description}
-        </p>
-      )}
-      <h2 className="section-title mt-7">Folder dokumen</h2>
+      <PackageFolderCreate
+        packageId={id}
+        onCreated={(folderId) => {
+          select(folderId);
+          retry((value) => value + 1);
+        }}
+      />
       <div
         className="my-4 grid grid-cols-2 gap-3 md:grid-cols-4"
         role="group"
@@ -122,12 +131,21 @@ export function PackageDetail({ id }: { id: string }) {
             aria-label={f.name}
             onClick={() => select(f.id)}
           >
-            <FolderIcon
-              size={26}
-              className="mb-3 text-accent"
+            <svg
+              viewBox="0 0 80 64"
+              width="40"
+              height="32"
+              className="mb-3 block"
               aria-hidden="true"
-            />
-            <strong>{f.name}</strong>
+              focusable="false"
+            >
+              <rect x="5" y="5" width="75" height="53" rx="6" fill="#FFB328" />
+              <path
+                fill="#FCD454"
+                d="M6 1h20c3 0 4 1 6 3l5 6c1 2 3 3 6 3h31a6 6 0 0 1 6 6v38a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V7a6 6 0 0 1 6-6Z"
+              />
+            </svg>
+            <strong className="break-words">{f.name}</strong>
             <span className="block text-sm text-muted">
               {f.documents[0]?.count ?? 0} berkas
             </span>
@@ -136,7 +154,7 @@ export function PackageDetail({ id }: { id: string }) {
       </div>
       {folder && (
         <section id="dokumen-folder">
-          <h3 className="mb-3 font-semibold">
+          <h3 className="mb-3 break-words font-semibold">
             Dokumen aktif dalam folder {folder.name}
           </h3>
           <DocumentList

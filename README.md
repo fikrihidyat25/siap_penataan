@@ -13,6 +13,8 @@ Aplikasi internal Bidang Penataan menggunakan Next.js App Router, React, TypeScr
 
 Untuk mencoba modul paket (P4), setelah kedua migrasi P3 terpasang jalankan seluruh isi `supabase/migrations/20261209010000_work_packages.sql` sekali di SQL Editor proyek pengembangan. Masuk dengan akun aktif, buka tahap di **Beranda**, lalu pilih daftar paket dan **Buat paket pekerjaan**. Untuk Pelaksanaan, pilih APBD atau APBD-P terlebih dahulu. Setelah paket tersimpan, buka salah satu dari tujuh folder untuk mengunggah dokumen uji.
 
+Untuk menambahkan folder sendiri pada detail paket, terapkan `supabase/migrations/20261210000000_custom_package_folders.sql` setelah migrasi alur surat. Admin dan pegawai aktif dapat memilih **Tambah folder**. Berkas di folder tambahan masuk ke total dokumen paket. Kelengkapan perencanaan dihitung dari tujuh folder standar.
+
 ## Mencoba surat, pencairan dan QR
 
 Pada proyek Supabase pengembangan yang sudah memiliki migrasi paket, terapkan `20261209020000_letter_drafts.sql` lalu `20261209030000_letter_workflow.sql` dari `supabase/migrations` satu kali sesuai urutan. Migrasi kedua membutuhkan tabel draf dari migrasi pertama. Jalankan ulang aplikasi dengan dependensi dari `npm ci`.

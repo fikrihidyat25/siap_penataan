@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test tests/fondasi.test.mjs"
+    "test": "node --test tests/fondasi.test.mjs",
+    "simulasi:surat": "node tests/simulasi-surat/server.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

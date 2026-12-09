@@ -3,6 +3,7 @@ import { duties, stamp } from "./letters";
 
 export async function downloadLetter(
   record: Awaited<ReturnType<typeof loadLetter>>,
+  verificationOrigin = window.location.origin,
 ) {
   const { letter } = record;
   const final = letter.final_record;
@@ -22,7 +23,7 @@ export async function downloadLetter(
   pdf.setFileId(letter.verification.replaceAll("-", ""));
   const verifyUrl = new URL(
     "/verifikasi/" + letter.verification,
-    window.location.origin,
+    verificationOrigin,
   ).href;
   let y = 24;
   function reserve(height: number) {
