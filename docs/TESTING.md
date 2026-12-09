@@ -12,6 +12,8 @@ Untuk mengulang pada paket yang sama, tambahkan kode paket ke perintah, misalnya
 
 ## Kriteria per fitur
 
+Untuk modul surat, jalankan migrasi hingga `20261209030000_letter_workflow.sql` pada database pengujian. `tests/letter-workflow.sql` menjalankan alur enam akun, revisi, dan penguncian dokumen final dalam transaksi yang dibatalkan. `tests/surat-ui.mjs` menguji form, PDF, dan verifikasi melalui Chrome dengan respons API sintetis pada build lokal. Jalankan server di loopback port 3178 atau isi `QA_PORT` dan gunakan `PLAYWRIGHT_CORE_PATH` seperti uji RAB. Pengujian terhubung menggunakan akun Supabase pengembangan merupakan pemeriksaan terpisah.
+
 - R1 dashboard: correct three primary stages, APBD/APBD-P subordinate, real counts and actionable states.
 - R2/R3 package and documents: create standard folders exactly once; validation, authorized search/filter, upload/open/download, inaccessible cross-package file requests, invalid file rejection.
 - R4/R5 workflow: correct stage grouping, drafts, required fields, authorized transitions, invalid/out-of-order/duplicate approval denied, revision history preserved.

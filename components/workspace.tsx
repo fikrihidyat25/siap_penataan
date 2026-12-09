@@ -8,6 +8,7 @@ import {
   Archive,
   ChevronRight,
   Files,
+  Mail,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -17,6 +18,8 @@ import {
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/browser";
 
 const UserContext = createContext<User | null>(null);
+const AdminContext = createContext(false);
+export const useWorkspaceAdmin = () => useContext(AdminContext);
 
 export function useWorkspaceUser() {
   const user = useContext(UserContext);
@@ -27,6 +30,7 @@ export function useWorkspaceUser() {
 const links = [
   { href: "/", label: "Beranda", icon: LayoutDashboard },
   { href: "/dokumen", label: "Dokumen aktif", icon: Files },
+  { href: "/surat", label: "Surat", icon: Mail },
   { href: "/arsip", label: "Arsip", icon: Archive },
 ];
 
@@ -73,7 +77,12 @@ export function Workspace({ children }: { children: React.ReactNode }) {
       if (redirecting) return;
       redirecting = true;
       setUser(null);
-      window.location.replace("/login");
+      const path = window.location.pathname;
+      window.location.replace(
+        path.startsWith("/verifikasi/")
+          ? "/login?kembali=" + encodeURIComponent(path)
+          : "/login",
+      );
     }
     auth
       .getUser()
@@ -194,7 +203,11 @@ export function Workspace({ children }: { children: React.ReactNode }) {
       ? "Paket pekerjaan"
       : path.startsWith("/paket/")
         ? "Detail paket"
-        : "");
+        : path.startsWith("/surat/")
+          ? "Surat"
+          : path.startsWith("/verifikasi/")
+            ? "Verifikasi surat"
+            : "");
   const brand = (
     <span className="text-xl font-semibold tracking-tight">
       SIAP <span className="font-normal">Penataan</span>
@@ -203,99 +216,101 @@ export function Workspace({ children }: { children: React.ReactNode }) {
 
   return (
     <UserContext.Provider value={user}>
-      <a href="#konten" className="skip-link">
-        Ke konten utama
-      </a>
-      <div className="workspace-grid">
-        <aside className="side-rail">
-          <div className="border-b border-white/20 px-6 py-6">
-            {brand}
-            <p className="mt-1 text-sm text-slate-300">Bidang Penataan</p>
-          </div>
-          <div className="px-3 py-6">
-            <Navigation path={path} admin={admin} />
-          </div>
-          <p className="mt-auto border-t border-white/20 px-6 py-5 text-sm text-slate-300">
-            DCKTR
-            <br />
-            Kota Tangerang Selatan
-          </p>
-        </aside>
-        <div className="min-w-0">
-          <header>
-            <div className="mobile-rail">
-              <span>{brand}</span>
-              <details key={path}>
-                <summary className="flex cursor-pointer list-none items-center gap-2 p-2">
-                  <Menu size={18} aria-hidden="true" /> Menu
-                </summary>
-                <div className="mobile-nav">
-                  <Navigation path={path} admin={admin} />
-                </div>
-              </details>
+      <AdminContext.Provider value={admin}>
+        <a href="#konten" className="skip-link">
+          Ke konten utama
+        </a>
+        <div className="workspace-grid">
+          <aside className="side-rail">
+            <div className="border-b border-white/20 px-6 py-6">
+              {brand}
+              <p className="mt-1 text-sm text-slate-300">Bidang Penataan</p>
             </div>
-            <div className="topbar">
-              <form
-                action={path === "/arsip" ? "/arsip" : "/dokumen"}
-                role="search"
-                className="header-search"
-              >
-                <Search size={17} aria-hidden="true" />
-                <input
-                  key={path}
-                  type="search"
-                  name="q"
-                  maxLength={200}
-                  aria-label={
-                    path === "/arsip"
-                      ? "Cari judul di arsip"
-                      : "Cari judul dokumen aktif"
-                  }
-                  placeholder={
-                    path === "/arsip"
-                      ? "Cari judul di arsip"
-                      : "Cari judul dokumen aktif"
-                  }
-                />
-                <button type="submit">Cari</button>
-              </form>
-              <div className="flex shrink-0 items-center gap-3 text-sm">
-                <span className="hidden max-w-48 truncate text-muted md:block">
-                  {user.email}
-                </span>
-                <button
-                  className="flex items-center gap-2 px-1 py-2 font-medium"
-                  onClick={logout}
-                  disabled={logoutState === "busy"}
-                >
-                  <LogOut size={16} aria-hidden="true" />
-                  {logoutState === "busy" ? "Keluar…" : "Keluar"}
-                </button>
+            <div className="px-3 py-6">
+              <Navigation path={path} admin={admin} />
+            </div>
+            <p className="mt-auto border-t border-white/20 px-6 py-5 text-sm text-slate-300">
+              DCKTR
+              <br />
+              Kota Tangerang Selatan
+            </p>
+          </aside>
+          <div className="min-w-0">
+            <header>
+              <div className="mobile-rail">
+                <span>{brand}</span>
+                <details key={path}>
+                  <summary className="flex cursor-pointer list-none items-center gap-2 p-2">
+                    <Menu size={18} aria-hidden="true" /> Menu
+                  </summary>
+                  <div className="mobile-nav">
+                    <Navigation path={path} admin={admin} />
+                  </div>
+                </details>
               </div>
-            </div>
-            {logoutState === "error" && (
-              <p role="alert" className="notice">
-                Gagal keluar. Periksa koneksi lalu pilih Keluar lagi.
-              </p>
-            )}
-          </header>
-          <main id="konten" tabIndex={-1} className="work-content">
-            <nav
-              aria-label="Breadcrumb"
-              className="mb-4 flex items-center gap-2 text-sm text-muted"
-            >
-              <Link href="/">Ruang kerja</Link>
-              <ChevronRight size={14} aria-hidden="true" />
-              <span aria-current="page">{section}</span>
-            </nav>
-            {path === memberLink.href && !admin ? (
-              <h1>Halaman ini khusus admin.</h1>
-            ) : (
-              children
-            )}
-          </main>
+              <div className="topbar">
+                <form
+                  action={path === "/arsip" ? "/arsip" : "/dokumen"}
+                  role="search"
+                  className="header-search"
+                >
+                  <Search size={17} aria-hidden="true" />
+                  <input
+                    key={path}
+                    type="search"
+                    name="q"
+                    maxLength={200}
+                    aria-label={
+                      path === "/arsip"
+                        ? "Cari judul atau nama berkas di arsip"
+                        : "Cari judul atau nama berkas aktif"
+                    }
+                    placeholder={
+                      path === "/arsip"
+                        ? "Cari judul atau nama berkas di arsip"
+                        : "Cari judul atau nama berkas aktif"
+                    }
+                  />
+                  <button type="submit">Cari</button>
+                </form>
+                <div className="flex shrink-0 items-center gap-3 text-sm">
+                  <span className="hidden max-w-48 truncate text-muted md:block">
+                    {user.email}
+                  </span>
+                  <button
+                    className="flex items-center gap-2 px-1 py-2 font-medium"
+                    onClick={logout}
+                    disabled={logoutState === "busy"}
+                  >
+                    <LogOut size={16} aria-hidden="true" />
+                    {logoutState === "busy" ? "Keluar…" : "Keluar"}
+                  </button>
+                </div>
+              </div>
+              {logoutState === "error" && (
+                <p role="alert" className="notice">
+                  Gagal keluar. Periksa koneksi lalu pilih Keluar lagi.
+                </p>
+              )}
+            </header>
+            <main id="konten" tabIndex={-1} className="work-content">
+              <nav
+                aria-label="Breadcrumb"
+                className="mb-4 flex items-center gap-2 text-sm text-muted"
+              >
+                <Link href="/">Ruang kerja</Link>
+                <ChevronRight size={14} aria-hidden="true" />
+                <span aria-current="page">{section}</span>
+              </nav>
+              {path === memberLink.href && !admin ? (
+                <h1>Halaman ini khusus admin.</h1>
+              ) : (
+                children
+              )}
+            </main>
+          </div>
         </div>
-      </div>
+      </AdminContext.Provider>
     </UserContext.Provider>
   );
 }

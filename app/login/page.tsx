@@ -4,6 +4,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/browser";
 
+function destination() {
+  const path = new URLSearchParams(window.location.search).get("kembali") ?? "";
+  return /^\/verifikasi\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
+    path,
+  )
+    ? path
+    : "/";
+}
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -18,7 +26,7 @@ export default function LoginPage() {
     createClient()
       .auth.getUser()
       .then(({ data }) => {
-        if (data.user) router.replace("/");
+        if (data.user) router.replace(destination());
       });
   }, [router]);
 
@@ -35,7 +43,7 @@ export default function LoginPage() {
           password,
         });
         if (authError) throw authError;
-        router.replace("/");
+        router.replace(destination());
       } else {
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim(),

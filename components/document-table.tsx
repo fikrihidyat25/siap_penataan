@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   changeDocument,
+  canPreview,
+  previewDocument,
   downloadDocument,
   type DocumentRecord,
   type DocumentStatus,
@@ -33,6 +35,29 @@ export function DocumentTable({
 }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{
+    url: string;
+    doc: DocumentRecord;
+  } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!preview) return;
+    dialog.current?.showModal();
+    return () => URL.revokeObjectURL(preview.url);
+  }, [preview]);
+  async function open(doc: DocumentRecord) {
+    setBusyId(doc.id);
+    setError(null);
+    try {
+      setPreview({ doc, url: await previewDocument(doc) });
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Pratinjau gagal dibuka.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function download(document: DocumentRecord) {
     setBusyId(document.id);
@@ -99,6 +124,32 @@ export function DocumentTable({
 
   return (
     <div className="mt-5 overflow-x-auto border border-line bg-surface">
+      {preview && (
+        <dialog
+          ref={dialog}
+          onClose={() => setPreview(null)}
+          aria-label="Pratinjau berkas"
+          className="m-auto w-[95vw] max-w-5xl border border-line bg-surface p-4 backdrop:bg-black/50"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <strong>{preview.doc.file_name}</strong>
+            <button
+              autoFocus
+              className="button-secondary"
+              onClick={() => dialog.current?.close()}
+            >
+              Tutup
+            </button>
+          </div>
+          <object
+            className="h-[70vh] w-full"
+            data={preview.url}
+            type={preview.doc.mime_type}
+          >
+            Pratinjau tidak didukung browser ini. Gunakan Unduh.
+          </object>
+        </dialog>
+      )}
       {error && (
         <p
           role="alert"
@@ -149,6 +200,15 @@ export function DocumentTable({
                 {formatSize(document.size_bytes)}
               </td>
               <td className="whitespace-nowrap sm:p-4 sm:text-right">
+                {canPreview(document.mime_type) && (
+                  <button
+                    className="action-link mr-3"
+                    disabled={busyId === document.id}
+                    onClick={() => open(document)}
+                  >
+                    Buka
+                  </button>
+                )}
                 <button
                   className="py-1 font-medium text-accent hover:underline disabled:opacity-50"
                   disabled={busyId === document.id}

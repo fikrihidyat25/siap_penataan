@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { formatStep } from "@/lib/letters";
 import { useEffect, useState } from "react";
 import {
   listPackages,
@@ -34,6 +35,7 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
     if (query) params.set("q", query);
     if (year) params.set("tahun", String(year));
     if (status) params.set("status", status);
+    if (filters.completeness) params.set("folder", filters.completeness);
     return "/paket?" + params;
   }
   return (
@@ -89,8 +91,22 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
             className="input mt-1 block w-full"
           />
         </label>
+        {stage === "Perencanaan" && (
+          <label className="label">
+            Folder terisi
+            <select
+              className="input mt-1 block"
+              name="folder"
+              defaultValue={filters.completeness}
+            >
+              <option value="">Semua paket</option>
+              <option value="penuh">7 dari 7</option>
+              <option value="sebagian">Kurang dari 7</option>
+            </select>
+          </label>
+        )}
         <button className="button-secondary">Terapkan filter</button>
-        {(query || year || status) && (
+        {(query || year || status || filters.completeness) && (
           <Link
             className="action-link py-2"
             href={packageListUrl(stage, budget)}
@@ -128,7 +144,20 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
             <caption className="sr-only">Daftar paket {stage}</caption>
             <thead className="border-b border-line bg-canvas">
               <tr>
-                {["Nama paket", "Kode", "Tahun", "Status", "Dokumen"].map((t) => (
+                {[
+                  "Nama paket",
+                  "Kode",
+                  "Tahun",
+                  "Status",
+                  "Dokumen",
+                  "Surat",
+                  ...(stage === "Pencairan" ? ["Pengajuan terakhir"] : []),
+                  ...(stage === "Perencanaan"
+                    ? ["Folder terisi"]
+                    : budget === "APBD-P"
+                      ? ["Keterangan"]
+                      : []),
+                ].map((t) => (
                   <th key={t} scope="col" className="p-3">
                     {t}
                   </th>
@@ -149,7 +178,30 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                   <td className="p-3">{row.code}</td>
                   <td className="p-3">{row.fiscal_year}</td>
                   <td className="p-3">{row.status}</td>
-                  <td className="p-3">{row.documentCount}</td>
+                  <td className="p-3">{row.file_count}</td>
+                  <td className="p-3">{row.letter_count}</td>
+                  {stage === "Pencairan" && (
+                    <td className="p-3">
+                      {row.disbursement_step === null
+                        ? "Belum ada pengajuan"
+                        : formatStep(row.disbursement_step)}
+                    </td>
+                  )}
+                  {stage === "Perencanaan" && (
+                    <td className="p-3">
+                      <details>
+                        <summary className="cursor-pointer">
+                          {row.filled}/7
+                        </summary>
+                        <p>
+                          {row.folder_names.join(", ") || "Semua folder kosong"}
+                        </p>
+                      </details>
+                    </td>
+                  )}
+                  {budget === "APBD-P" && (
+                    <td className="p-3">{row.change_kind ?? "Belum diisi"}</td>
+                  )}
                 </tr>
               ))}
             </tbody>

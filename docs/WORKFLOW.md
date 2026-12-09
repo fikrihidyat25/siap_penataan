@@ -4,9 +4,19 @@
 Perencanaan -> Pelaksanaan (APBD or APBD-P) -> Pencairan is the stage organization in the brief. It does not establish an automatic linear transition rule; confirm whether a package can appear in multiple stages. Standard folders and correspondence remain linked to their package. Create folder records consistently with package creation.
 
 ## Correspondence
-Client sequence: Admin/Petugas drafts and attaches documents -> Kasi examines and gives notes -> Kabid examines/approves -> authorized official signs -> final archive. Kasi or Kabid may return for revision with notes. Proposed states: draft, pending_kasi, pending_kabid, pending_signature, revision_required, signed, archived. These are internal draft names, not confirmed SOP. Do not implement official transitions/numbering/signing until approved. Define resubmission rules, version snapshots and delegation before release.
+Keputusan pemilik: seluruh surat mengikuti alur Penyedia Jasa → Konsultan Pengawas → Pelaksana Teknis → Tim Teknis Kegiatan → PPTK → PPK, menggantikan alur Kasi dan Kabid pada rancangan awal. PPTK dan PPK sama-sama memberikan persetujuan internal, dan QR digunakan untuk verifikasi dokumen. Penugasan akun pada setiap tahap, pengembalian revisi, dan penomoran masih perlu dirinci. QR bukan tanda tangan elektronik tersertifikasi.
 
 Validate every transition against role, current state and record access on server. Use transactions/concurrency checks so duplicate clicks or concurrent approvals cannot bypass a stage. Preserve review/revision history. Final records are immutable under normal edit operations; corrections follow approved SOP. Display actor, date, state and relevant notes to authorized roles.
 
+### Alur TTD / Persetujuan Dokumen dari arahan humas
+
+Pada gambar yang disampaikan pemilik, panah dibaca dari bawah ke atas:
+
+Penyedia Jasa → Konsultan Pengawas (laporan progres pekerjaan) → Pelaksana Teknis → Tim Teknis Kegiatan → PPTK (Pak Hanawi pada gambar) → PPK (Pak Hafiz pada gambar).
+
+Pemilik menyetujui alur ini untuk seluruh surat serta tanda tangan PPTK dan PPK. Tindakan empat tahap awal dan tujuan pengembalian revisi masih perlu dirinci. Nama pada gambar adalah rujukan pemangku jabatan; kewenangan aplikasi mengikuti penugasan peran sesuai SOP.
+
 ## QR and storage
+Implementasi pengembangan menggunakan penugasan satu peran surat per akun per paket oleh admin. Penyedia Jasa mengajukan draf pribadi; tiga pemeriksa berikutnya meneruskan atau meminta revisi. Revisi kembali ke penyusun dan memulai pemeriksaan dari awal. Setiap pengajuan menyimpan salinan isi dan referensi lampiran. PPTK dan PPK mencatat persetujuan internal pada versi yang sama dari isi surat. Surat final terkunci dan mendapatkan token verifikasi acak. Pemeriksa QR harus login dengan akun aktif; yang ditampilkan nomor, perihal, kode paket dan waktu finalisasi. PDF dapat diunduh oleh pihak dengan akses surat. Ini merupakan aturan kerja implementasi untuk diuji dengan SOP instansi.
+
 QR can link to a scoped verification record after finalization. Never represent QR alone as certified TTE. Do not expose original sensitive documents from public verification. Keep Drive integration read-only or otherwise limited until approved; no migration/deletion of existing files. Actual verification fields, certified TTE provider, and production permissions are unresolved.

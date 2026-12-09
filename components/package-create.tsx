@@ -27,6 +27,9 @@ export function PackageCreate({
       const id = await createPackage({
         stage,
         budget_source: budget,
+        ...(budget === "APBD-P"
+          ? { change_kind: value("change_kind") || null }
+          : {}),
         name: value("name"),
         code: value("code"),
         status: value("status"),
@@ -80,6 +83,16 @@ export function PackageCreate({
             required
           />
         </label>
+        {budget === "APBD-P" && (
+          <label className="label">
+            Keterangan APBD-P
+            <select className="input block w-full" name="change_kind">
+              <option value="">Belum ditentukan</option>
+              <option>Paket baru</option>
+              <option>Perubahan</option>
+            </select>
+          </label>
+        )}
         <label className="label sm:col-span-2">
           Informasi pekerjaan (opsional)
           <textarea

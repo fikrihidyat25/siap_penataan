@@ -9,6 +9,7 @@ export default async function Packages({ searchParams }: PageProps<"/paket">) {
   const stage =
     stageNames.find((value) => value === field("tahap")) ?? "Perencanaan";
   const filters: PackageFilters = {
+    completeness: stage === "Perencanaan" ? field("folder") : "",
     stage,
     budget:
       stage === "Pelaksanaan"

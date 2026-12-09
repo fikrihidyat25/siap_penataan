@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { LetterList } from "@/components/letter-list";
+import { WorkActivity, StageCount } from "@/components/work-activity";
 import {
   ArrowRight,
   ChevronDown,
@@ -67,6 +69,7 @@ export default function Dashboard() {
                   <ChevronDown size={17} aria-hidden="true" />
                 </span>
                 <span className="stage-summary">{summary}</span>
+                <StageCount stage={name} />
               </summary>
               <div className="stage-detail">
                 <p>{detail}</p>
@@ -92,6 +95,16 @@ export default function Dashboard() {
           ))}
         </div>
       </section>
+      <div className="mt-8 grid gap-5 xl:grid-cols-2">
+        <section>
+          <h2 className="section-title mb-3">Surat menunggu tindakan Anda</h2>
+          <LetterList inbox />
+        </section>
+        <section>
+          <h2 className="section-title mb-3">Aktivitas terbaru</h2>
+          <WorkActivity />
+        </section>
+      </div>
       <section aria-labelledby="recent-title" className="mt-9">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="recent-title" className="section-title">

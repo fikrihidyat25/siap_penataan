@@ -81,15 +81,14 @@ try {
   }
   const folders = page.getByRole("group", { name: "Pilih folder" });
   await folders.waitFor();
-  assert.deepEqual(await folders.getByRole("button").allTextContents(), [
-    "Usulan",
-    "Data Survey",
-    "Dokumen",
-    "RAB",
-    "Gambar",
-    "RKS",
-    "EE",
-  ]);
+  assert.deepEqual(
+    await folders
+      .getByRole("button")
+      .evaluateAll((items) =>
+        items.map((item) => item.getAttribute("aria-label")),
+      ),
+    ["Usulan", "Data Survey", "Dokumen", "RAB", "Gambar", "RKS", "EE"],
+  );
   await folders.getByRole("button", { name: "RAB", exact: true }).click();
   const title = "RAB uji " + code;
   const bytes = samplePdf(code);
@@ -109,11 +108,9 @@ try {
   if (!(await row.count())) {
     step = "mengisi formulir unggah RAB";
     await rab.locator("summary").filter({ hasText: "Unggah dokumen" }).click();
-    const upload = rab
-      .locator("form")
-      .filter({
-        has: page.getByRole("button", { name: "Simpan dokumen", exact: true }),
-      });
+    const upload = rab.locator("form").filter({
+      has: page.getByRole("button", { name: "Simpan dokumen", exact: true }),
+    });
     await upload
       .getByRole("textbox", { name: "Judul dokumen", exact: true })
       .fill(title);

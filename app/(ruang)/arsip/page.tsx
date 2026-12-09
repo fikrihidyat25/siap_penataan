@@ -1,4 +1,5 @@
 import { DocumentList } from "@/components/document-list";
+import { LetterList } from "@/components/letter-list";
 
 export const metadata = { title: "Arsip · SIAP Penataan" };
 
@@ -13,6 +14,8 @@ export default async function ArchivePage({
         <h1>Arsip</h1>
       </div>
       <DocumentList key={query} status="archived" query={query} />
+      <h2 className="section-title mb-3 mt-8">Surat final</h2>
+      <LetterList final />
     </>
   );
 }

@@ -11,6 +11,7 @@ export interface PackageFields {
   description: string;
   stage: Stage;
   budget_source: Budget | null;
+  change_kind?: string | null;
 }
 export interface PackageRecord extends PackageFields {
   id: string;
@@ -19,6 +20,7 @@ export interface Folder {
   id: string;
   name: string;
   position: number;
+  documents: { count: number }[];
 }
 export interface PackageFilters {
   stage: Stage;
@@ -27,24 +29,29 @@ export interface PackageFilters {
   year: number | null;
   status: string;
   page: number;
+  completeness: string;
 }
 export const packagePageSize = 15;
 const fields =
   "id,name,code,fiscal_year,status,description,stage,budget_source";
-type FolderCount = { documents: { count: number }[] };
 function literalPattern(value: string) {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 export async function listPackages(filters: PackageFilters) {
   const start = (filters.page - 1) * packagePageSize;
   let request = createClient()
-    .from("work_packages")
-    .select(`${fields},document_folders(documents(count))`, { count: "exact" })
+    .from("package_summary")
+    .select(
+      `${fields},file_count,letter_count,filled,folder_names,change_kind,disbursement_step`,
+      { count: "exact" },
+    )
     .eq("stage", filters.stage)
     .order("created_at", { ascending: false })
     .order("id");
   if (filters.budget) request = request.eq("budget_source", filters.budget);
   if (filters.year) request = request.eq("fiscal_year", filters.year);
+  if (filters.completeness === "penuh") request = request.eq("filled", 7);
+  if (filters.completeness === "sebagian") request = request.lt("filled", 7);
   if (filters.query)
     request = request.ilike(
       "search_text",
@@ -56,11 +63,13 @@ export async function listPackages(filters: PackageFilters) {
     start + packagePageSize - 1,
   );
   if (error) throw error;
-  const packages = data as (PackageRecord & { document_folders: FolderCount[] })[];
-  const rows = packages.map(({ document_folders, ...record }) => ({
-    ...record,
-    documentCount: document_folders.reduce((sum, folder) => sum + folder.documents[0].count, 0),
-  }));
+  const rows = data as (PackageRecord & {
+    file_count: number;
+    disbursement_step:number|null;
+    letter_count: number;
+    filled: number;
+    folder_names: string[];
+  })[];
   return { rows, count: count ?? 0 };
 }
 export function packageListUrl(stage: Stage, budget?: Budget | null) {
@@ -71,7 +80,8 @@ export function packageListUrl(stage: Stage, budget?: Budget | null) {
 export async function getPackage(id: string) {
   const { data, error } = await createClient()
     .from("work_packages")
-    .select(fields + ",document_folders(id,name,position)")
+    .select(fields + ",document_folders(id,name,position,documents(count))")
+    .eq("document_folders.documents.status", "active")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;

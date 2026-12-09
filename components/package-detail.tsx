@@ -1,15 +1,22 @@
 "use client";
 import Link from "next/link";
+import { Folder as FolderIcon } from "lucide-react";
+import { PackageOfficers } from "./package-officers";
+import { useWorkspaceAdmin } from "./workspace";
+import { LetterList } from "./letter-list";
+import { LinkLetter } from "./link-letter";
 import { useEffect, useState } from "react";
 import { DocumentList } from "@/components/document-list";
 import { getPackage, packageListUrl } from "@/lib/packages";
 
 export function PackageDetail({ id }: { id: string }) {
+  const admin = useWorkspaceAdmin();
   const [record, setRecord] =
     useState<Awaited<ReturnType<typeof getPackage>>>();
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
   const [selected, select] = useState("");
+  const [letterRevision, refreshLetters] = useState(0);
   useEffect(() => {
     let active = true;
     getPackage(id)
@@ -54,6 +61,23 @@ export function PackageDetail({ id }: { id: string }) {
       </Link>
       <div className="page-heading mt-4">
         <h1 className="break-words">{record.name}</h1>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="#dokumen-folder"
+            className="button-primary"
+            onClick={() => {
+              const details = document.querySelector<HTMLDetailsElement>(
+                "#dokumen-folder details",
+              );
+              if (details) details.open = true;
+            }}
+          >
+            Unggah berkas
+          </a>
+          <Link className="button-secondary" href={"/surat/baru?paket=" + id}>
+            Buat surat terkait
+          </Link>
+        </div>
       </div>
       <dl className="grid gap-4 border-y border-line bg-surface p-4 sm:grid-cols-4">
         {Object.entries({
@@ -63,6 +87,10 @@ export function PackageDetail({ id }: { id: string }) {
             .filter(Boolean)
             .join(" · "),
           "Status pekerjaan": record.status,
+          "Dokumen aktif": folders.reduce(
+            (sum, f) => sum + (f.documents[0]?.count ?? 0),
+            0,
+          ),
         }).map(([label, value]) => (
           <div key={label}>
             <dt className="text-sm text-muted">{label}</dt>
@@ -77,7 +105,7 @@ export function PackageDetail({ id }: { id: string }) {
       )}
       <h2 className="section-title mt-7">Folder dokumen</h2>
       <div
-        className="my-4 flex flex-wrap gap-2"
+        className="my-4 grid grid-cols-2 gap-3 md:grid-cols-4"
         role="group"
         aria-label="Pilih folder"
       >
@@ -85,23 +113,48 @@ export function PackageDetail({ id }: { id: string }) {
           <button
             key={f.id}
             className={
-              f.id === folder?.id ? "button-primary" : "button-secondary"
+              "border bg-surface p-4 text-left rounded-control " +
+              (f.id === folder?.id
+                ? "border-accent ring-1 ring-accent"
+                : "border-line")
             }
             aria-pressed={f.id === folder?.id}
+            aria-label={f.name}
             onClick={() => select(f.id)}
           >
-            {f.name}
+            <FolderIcon
+              size={26}
+              className="mb-3 text-accent"
+              aria-hidden="true"
+            />
+            <strong>{f.name}</strong>
+            <span className="block text-sm text-muted">
+              {f.documents[0]?.count ?? 0} berkas
+            </span>
           </button>
         ))}
       </div>
       {folder && (
-        <section>
+        <section id="dokumen-folder">
           <h3 className="mb-3 font-semibold">
             Dokumen aktif dalam folder {folder.name}
           </h3>
-          <DocumentList key={folder.id} status="active" folderId={folder.id} />
+          <DocumentList
+            key={folder.id}
+            status="active"
+            folderId={folder.id}
+            onFolderChanged={() => retry((v) => v + 1)}
+          />
         </section>
       )}
+      <h2 className="section-title mb-3 mt-8">
+        {record.stage === "Pencairan"
+          ? "Pengajuan dan status pencairan"
+          : "Surat terkait"}
+      </h2>
+      <LinkLetter pkg={id} onLinked={() => refreshLetters((n) => n + 1)} />
+      <LetterList key={letterRevision} pkg={id} />
+      {admin && <PackageOfficers pkg={id} />}
     </>
   );
 }

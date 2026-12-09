@@ -18,6 +18,7 @@ type Props = {
   recent?: boolean;
   openUpload?: boolean;
   folderId?: string;
+  onFolderChanged?: () => void;
 };
 type Result = {
   key: string;
@@ -32,6 +33,7 @@ export function DocumentList({
   recent = false,
   openUpload = false,
   folderId,
+  onFolderChanged,
 }: Props) {
   const user = useWorkspaceUser();
   const [page, setPage] = useState(0);
@@ -78,6 +80,7 @@ export function DocumentList({
           onUploaded={() => {
             setPage(0);
             refresh();
+            onFolderChanged?.();
           }}
         />
       )}
@@ -103,7 +106,10 @@ export function DocumentList({
           status={status}
           filtered={Boolean(query)}
           currentUserId={user.id}
-          onChanged={refresh}
+          onChanged={() => {
+            refresh();
+            onFolderChanged?.();
+          }}
         />
       )}
       {!recent && current && !current.failed && current.count > 0 && (

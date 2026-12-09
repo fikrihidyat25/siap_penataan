@@ -13,6 +13,17 @@ Aplikasi internal Bidang Penataan menggunakan Next.js App Router, React, TypeScr
 
 Untuk mencoba modul paket (P4), setelah kedua migrasi P3 terpasang jalankan seluruh isi `supabase/migrations/20261209010000_work_packages.sql` sekali di SQL Editor proyek pengembangan. Masuk dengan akun aktif, buka tahap di **Beranda**, lalu pilih daftar paket dan **Buat paket pekerjaan**. Untuk Pelaksanaan, pilih APBD atau APBD-P terlebih dahulu. Setelah paket tersimpan, buka salah satu dari tujuh folder untuk mengunggah dokumen uji.
 
+## Mencoba surat, pencairan dan QR
+
+Pada proyek Supabase pengembangan yang sudah memiliki migrasi paket, terapkan `20261209020000_letter_drafts.sql` lalu `20261209030000_letter_workflow.sql` dari `supabase/migrations` satu kali sesuai urutan. Migrasi kedua membutuhkan tabel draf dari migrasi pertama. Jalankan ulang aplikasi dengan dependensi dari `npm ci`.
+
+1. Sebagai admin, buka detail paket lalu **Atur petugas surat untuk paket ini**. Untuk uji enam tahap, gunakan enam akun aktif dan tetapkan satu peran per akun.
+2. Sebagai Penyedia Jasa, pilih **Buat surat terkait**, pilih template, isi nomor, tujuan, perihal dan isi. Lampiran diambil dari dokumen bersama yang aktif dalam folder paket. Simpan lalu ajukan.
+3. Petugas berikutnya membuka **Surat menunggu tindakan Anda** di Beranda. Revisi memerlukan catatan, kembali ke penyusun dan melalui seluruh tahap lagi. PPTK dan PPK mencatat persetujuan internal melalui akun yang ditugaskan.
+4. PPK menyelesaikan surat. Dari **Arsip → Surat final**, pihak yang memiliki akses dapat mengunduh PDF berisi QR. QR membuka verifikasi terbatas untuk akun aktif. Gunakan alamat aplikasi yang juga dapat diakses perangkat pemindai. QR PDF dari localhost mengarah ke localhost.
+
+Template adalah format kerja awal. Penomoran diisi manual. Lampiran pencairan mengikuti pilihan petugas sampai daftar dokumen wajib dari instansi tersedia.
+
 ## Memeriksa build produksi
 
 ```sh

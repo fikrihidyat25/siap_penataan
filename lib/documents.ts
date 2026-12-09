@@ -73,8 +73,11 @@ export async function listDocuments(
 
   if (folderId) request = request.eq("folder_id", folderId);
   if (query.trim()) {
-    const search = query.trim().replace(/[%_,()]/g, "");
-    if (search) request = request.ilike("title", `%${search}%`);
+    const literal = query.trim().replace(/[\\%_]/g, "\\$&");
+    const pattern = JSON.stringify("%" + literal + "%");
+    request = request.or(
+      "title.ilike." + pattern + ",file_name.ilike." + pattern,
+    );
   }
 
   const { data, error, count } = await request;
@@ -123,13 +126,38 @@ export async function uploadDocument(input: {
   }
 }
 
-export async function downloadDocument(document: DocumentRecord) {
+export async function downloadDocument(
+  document: Pick<DocumentRecord, "file_path" | "file_name">,
+) {
   const { data, error } = await createClient()
     .storage.from("documents")
     .createSignedUrl(document.file_path, 60, { download: document.file_name });
   if (error || !data?.signedUrl)
     throw new Error(error?.message ?? "Tautan unduhan gagal dibuat.");
   window.location.assign(data.signedUrl);
+}
+
+export function canPreview(mime: string) {
+  return ["application/pdf", "image/png", "image/jpeg"].includes(mime);
+}
+export async function previewDocument(doc: DocumentRecord) {
+  if (!canPreview(doc.mime_type))
+    throw new Error("Jenis berkas belum mendukung pratinjau.");
+  const { data, error } = await createClient()
+    .storage.from("documents")
+    .download(doc.file_path);
+  if (error || !data)
+    throw new Error("Gagal membuka berkas. Periksa akses Anda.");
+  const prefix = new Uint8Array(await data.slice(0, 8).arrayBuffer());
+  const signature =
+    doc.mime_type === "image/jpeg"
+      ? [255, 216, 255]
+      : doc.mime_type === "image/png"
+        ? [137, 80, 78, 71, 13, 10, 26, 10]
+        : [37, 80, 68, 70, 45];
+  if (!signature.every((byte, i) => prefix[i] === byte))
+    throw new Error("Isi berkas tidak sesuai dengan jenis yang tercatat.");
+  return URL.createObjectURL(data.slice(0, data.size, doc.mime_type));
 }
 
 export async function changeDocument(
