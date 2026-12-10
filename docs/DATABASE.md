@@ -5,7 +5,7 @@ Database MVP menggunakan PostgreSQL di Supabase. Gunakan foreign key, indeks ses
 | Entity | Proposed fields / relations |
 |---|---|
 | users, roles, permissions | user identity, role assignments and scoped permissions; choose supported authorization approach |
-| work_packages | id, code, name, fiscal_year, stage, budget_source (as applicable), description, status; uniqueness and transitions TBD |
+| work_packages | id, code, name, fiscal_year, original entry stage, budget_source, description, status; code uniqueness TBD |
 | document_folders | id, package_id, standard folder key/name; unique per package/folder |
 | documents | id, folder_id, uploader_id, original_filename, storage_key, MIME, size, checksum where needed, timestamps; versioning TBD |
 | letters | id, package_id, number (may be null in draft, official numbering TBD), subject, recipient, author_id, status, draft/final references |
@@ -14,4 +14,4 @@ Database MVP menggunakan PostgreSQL di Supabase. Gunakan foreign key, indeks ses
 | audit_events | actor, action, subject, correlation id, timestamp, minimal necessary metadata |
 | verification_records | final document reference, opaque token/hash, verification state; only approved metadata visible |
 
-Prevent duplicate standard folders. Index common package filters and joins and search fields as appropriate. Do not enforce speculative unique package/letter numbering until validated. Restrict/delete according to retention policy; final archives and audit history cannot be silently overwritten. Model actual workflow states only after SOP approval. No duplicate records per menu just to render lists; confirm whether a package may appear across stages. Record file storage and DB changes consistently; handle failed uploads without orphan exposure.
+Prevent duplicate standard folders. Index common package filters and joins and search fields as appropriate. Do not enforce speculative unique package/letter numbering until validated. Restrict/delete according to retention policy; final archives and audit history cannot be silently overwritten. All three menus share a work package ID. The stage column records the original entry menu. New packages require a budget source. Existing packages with a null budget source remain visible in the unfiltered lists. Record file storage and DB changes consistently; handle failed uploads without orphan exposure.

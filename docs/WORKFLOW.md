@@ -1,7 +1,7 @@
 # WORKFLOW — Business rules draft
 
 ## Packages
-Perencanaan -> Pelaksanaan (APBD or APBD-P) -> Pencairan is the stage organization in the brief. It does not establish an automatic linear transition rule; confirm whether a package can appear in multiple stages. Standard folders and correspondence remain linked to their package. Create folder records consistently with package creation.
+Admin dan pegawai aktif dapat membuat paket di Perencanaan. Sumber anggaran menentukan daftar APBD atau APBD-P di Pelaksanaan. Paket yang sama langsung tersedia di Pencairan dengan status awal “Belum ada pengajuan” sampai surat pengajuan tersedia. Semua menu memakai ID paket, folder, berkas dan surat yang sama.
 
 ## Correspondence
 Keputusan pemilik: seluruh surat mengikuti alur Penyedia Jasa → Konsultan Pengawas → Pelaksana Teknis → Tim Teknis Kegiatan → PPTK → PPK, menggantikan alur Kasi dan Kabid pada rancangan awal. PPTK dan PPK sama-sama memberikan persetujuan internal, dan QR digunakan untuk verifikasi dokumen. Penugasan akun pada setiap tahap, pengembalian revisi, dan penomoran masih perlu dirinci. QR bukan tanda tangan elektronik tersertifikasi.

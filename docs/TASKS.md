@@ -15,4 +15,4 @@ Do not assume any implementation exists. The owner approves one task/phase at a 
 | P8 | Integration, accessibility, end-to-end review and security | evidence report; unresolved issues listed; no false pass | Pending |
 | P9 | Staging/deployment planning and handover, after authorization | backups, restore, config, acceptance and agency approval | Pending |
 
-Owner decisions required: official name/brand; permission matrix; SOP and numbering; package stage behavior; required disbursement docs; search scope; Drive integration; TTE/verification; hosting and retention. Track approved decisions in Git-controlled docs; do not silently fill gaps.
+Owner decisions required: official name/brand; permission matrix; SOP and numbering; required disbursement docs; search scope; Drive integration; TTE/verification; hosting and retention. Track approved decisions in Git-controlled docs; do not silently fill gaps.

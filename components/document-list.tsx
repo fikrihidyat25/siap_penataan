@@ -15,10 +15,8 @@ import {
 type Props = {
   status: DocumentStatus;
   query?: string;
-  recent?: boolean;
   openUpload?: boolean;
   folderId?: string;
-  onFolderChanged?: () => void;
 };
 type Result = {
   key: string;
@@ -30,22 +28,18 @@ type Result = {
 export function DocumentList({
   status,
   query = "",
-  recent = false,
   openUpload = false,
   folderId,
-  onFolderChanged,
 }: Props) {
   const user = useWorkspaceUser();
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
-  const pageSize = recent ? 5 : PAGE_SIZE;
   const key = JSON.stringify([
     user.id,
     status,
     query,
     page,
-    pageSize,
     revision,
     folderId,
   ]);
@@ -53,10 +47,10 @@ export function DocumentList({
 
   useEffect(() => {
     let active = true;
-    listDocuments(status, query, page, pageSize, folderId)
+    listDocuments(status, query, page, PAGE_SIZE, folderId)
       .then(({ documents, count }) => {
         if (!active) return;
-        const last = Math.max(0, Math.ceil(count / pageSize) - 1);
+        const last = Math.max(0, Math.ceil(count / PAGE_SIZE) - 1);
         if (page > last) setPage(last);
         else setResult({ key, documents, count, failed: false });
       })
@@ -66,13 +60,13 @@ export function DocumentList({
     return () => {
       active = false;
     };
-  }, [key, page, pageSize, query, status, folderId]);
+  }, [key, page, query, status, folderId]);
 
   const current = result?.key === key ? result : null;
   const section = status === "archived" ? "/arsip" : "/dokumen";
   return (
     <>
-      {status === "active" && !recent && (
+      {status === "active" && (
         <DocumentUpload
           userId={user.id}
           folderId={folderId}
@@ -80,7 +74,6 @@ export function DocumentList({
           onUploaded={() => {
             setPage(0);
             refresh();
-            onFolderChanged?.();
           }}
         />
       )}
@@ -106,19 +99,16 @@ export function DocumentList({
           status={status}
           filtered={Boolean(query)}
           currentUserId={user.id}
-          onChanged={() => {
-            refresh();
-            onFolderChanged?.();
-          }}
+          onChanged={refresh}
         />
       )}
-      {!recent && current && !current.failed && current.count > 0 && (
+      {current && !current.failed && current.count > 0 && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
           <span className="text-muted">
-            {page * pageSize + 1}–{page * pageSize + current.documents.length}{" "}
+            {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + current.documents.length}{" "}
             dari {current.count} dokumen
           </span>
-          {current.count > pageSize && (
+          {current.count > PAGE_SIZE && (
             <div className="flex gap-2">
               <button
                 className="button-secondary"
@@ -129,7 +119,7 @@ export function DocumentList({
               </button>
               <button
                 className="button-secondary"
-                disabled={(page + 1) * pageSize >= current.count}
+                disabled={(page + 1) * PAGE_SIZE >= current.count}
                 onClick={() => setPage(page + 1)}
               >
                 Berikutnya

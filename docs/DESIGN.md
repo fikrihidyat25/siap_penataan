@@ -8,9 +8,11 @@ Design for busy administrative staff: desktop-first, responsive at tablet/mobile
 - Jarak antarelemen menggunakan kelipatan 4 px. Radius sudut kontrol maksimal 4 px sesuai pilihan pemilik. Panel tahap memakai radius 8 px. Gunakan warna solid untuk latar, teks, tombol, dan keadaan interaktif. Bayangan ringan hanya untuk lapisan yang menutupi konten.
 - Icons: Lucide, consistent stroke, label important actions. Avoid emoji in UI. Motion 120–200ms for meaningful transitions; respect reduced motion.
 - Pada kartu folder di Detail Paket, gunakan ikon folder dua lapis sesuai referensi pengguna, dengan bagian depan kuning dan bagian belakang oranye.
+- Seluruh kartu folder menjadi tautan. Satu klik membuka halaman isi folder di tab yang sama. Breadcrumb menampilkan nama paket sebagai tautan kembali dan nama folder sebagai lokasi saat ini.
 
 ## Layout
 - Desktop shell: persistent sidebar (~240px), top search/actions, page title/breadcrumbs, work content; collapse navigation on smaller screens. Dashboard shows Perencanaan, Pelaksanaan, Pencairan prominently; APBD/APBD-P are tabs or submenu within Pelaksanaan.
+- Beranda menampilkan jumlah paket bersama satu kali di samping judul Tahap pekerjaan. Kartu serta menu kiri membuka Perencanaan, Pelaksanaan, dan Pencairan. Saat Pelaksanaan dibuka, tampilkan submenu APBD dan APBD-P. Berkas dibuka melalui Dokumen aktif atau folder paket, sementara antrean surat dan aktivitas terbaru dibuka melalui tautan masing-masing.
 - Package list: functional toolbar, search/filter, semantic table, status text and document counts derived from data, pagination, row detail action. On narrow screens, provide accessible scrolling or a meaningful condensed view, not clipped controls.
 - Package detail: identity, seven folders, actual file list with actions and access checks. Correspondence: form plus review history/status; show only permitted actions. Pencairan: package list with status/detail. Verify final UI against the client structure.
 - All data views: loading, empty, error, success, disabled/unauthorized states; confirmation for destructive actions; distinguish unavailable feature from working action.

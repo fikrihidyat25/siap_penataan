@@ -42,6 +42,7 @@ try {
     serviceWorkers: "block",
   });
   const errors = [];
+  const detailRequests = [];
   page.on("pageerror", (e) => errors.push(e.name));
   page.on("dialog", (dialog) => dialog.accept());
   await page.route("**/*", async (route) => {
@@ -82,10 +83,23 @@ try {
       });
     }
     if (url.pathname === "/auth/v1/user") return send(user);
-    switch (url.pathname.split("/").at(-1)) {
+    const resource = url.pathname.split("/").at(-1);
+    if (
+      ["documents", "letter_inbox", "work_activity", "letter_drafts"].includes(
+        resource,
+      )
+    )
+      detailRequests.push(resource);
+    switch (resource) {
       case "memberships":
         return send({ role: "employee", status: "active" });
       case "work_packages":
+        if (req.method() === "HEAD") {
+          return route.fulfill({
+            status: 200,
+            headers: { ...headers, "content-range": "0-0/1" },
+          });
+        }
         return send(url.searchParams.has("id") ? pkg : [pkg]);
       case "documents":
         return send([doc]);
@@ -165,7 +179,23 @@ try {
   await page.getByLabel("Email", { exact: true }).fill(user.email);
   await page.getByLabel("Kata sandi").fill("fixture-only");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
-  await page.getByRole("link", { name: "Surat", exact: true }).click();
+  const stages = page.getByRole("navigation", { name: "Tahap pekerjaan" });
+  await stages.getByText("1 paket", { exact: true }).waitFor();
+  assert.equal(await stages.getByRole("link").count(), 3);
+  assert.deepEqual(detailRequests, []);
+  await page.getByRole("link", { name: "Aktivitas terbaru" }).click();
+  await page.getByText("Belum ada aktivitas.", { exact: true }).waitFor();
+  await page.goBack();
+  await page
+    .getByRole("link", { name: "Surat menunggu tindakan Anda" })
+    .click();
+  await page
+    .getByText("Tidak ada surat yang menunggu tindakan Anda.", { exact: true })
+    .waitFor();
+  await page.getByRole("link", { name: "Semua surat" }).click();
+  await page
+    .getByText("Belum ada surat yang dapat ditampilkan.", { exact: true })
+    .waitFor();
   await page.getByRole("link", { name: "Buat surat" }).click();
   await page.getByLabel("Paket pekerjaan").selectOption(pkg.id);
   await page.getByLabel("Template surat").selectOption("Pengajuan pencairan");

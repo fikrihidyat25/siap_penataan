@@ -4,6 +4,7 @@ import { formatStep } from "@/lib/letters";
 import { useEffect, useState } from "react";
 import {
   listPackages,
+  packageDetailUrl,
   packageListUrl,
   packagePageSize,
   type PackageFilters,
@@ -44,20 +45,20 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
         <h1>Paket {stage.toLowerCase()}</h1>
       </div>
       {stage === "Pelaksanaan" && (
-        <nav aria-label="Sumber anggaran" className="mb-5 flex gap-2">
-          {(["APBD", "APBD-P"] as const).map((b) => (
+        <nav aria-label="Sumber anggaran" className="mb-5 flex flex-wrap gap-2">
+          {([null, "APBD", "APBD-P"] as const).map((b) => (
             <Link
               aria-current={budget === b ? "page" : undefined}
               className={budget === b ? "button-primary" : "button-secondary"}
               href={packageListUrl(stage, b)}
-              key={b}
+              key={b ?? "semua"}
             >
-              {b}
+              {b ?? "Semua anggaran"}
             </Link>
           ))}
         </nav>
       )}
-      <PackageCreate stage={stage} budget={budget} />
+      {stage === "Perencanaan" && <PackageCreate />}
       <form action="/paket" className="mb-4 flex flex-wrap items-end gap-3">
         <input type="hidden" name="tahap" value={stage} />
         {budget && <input type="hidden" name="anggaran" value={budget} />}
@@ -149,6 +150,9 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                   "Kode",
                   "Tahun",
                   "Status",
+                  ...(stage === "Pelaksanaan" && !budget
+                    ? ["Sumber anggaran"]
+                    : []),
                   "Dokumen",
                   "Surat",
                   ...(stage === "Pencairan" ? ["Pengajuan terakhir"] : []),
@@ -170,7 +174,7 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                   <td className="p-3">
                     <Link
                       className="action-link break-words"
-                      href={"/paket/" + row.id}
+                      href={packageDetailUrl(row.id, { stage, budget })}
                     >
                       {row.name}
                     </Link>
@@ -178,6 +182,11 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                   <td className="p-3">{row.code}</td>
                   <td className="p-3">{row.fiscal_year}</td>
                   <td className="p-3">{row.status}</td>
+                  {stage === "Pelaksanaan" && !budget && (
+                    <td className="p-3">
+                      {row.budget_source ?? "Belum ditetapkan"}
+                    </td>
+                  )}
                   <td className="p-3">{row.file_count}</td>
                   <td className="p-3">{row.letter_count}</td>
                   {stage === "Pencairan" && (

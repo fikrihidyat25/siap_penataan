@@ -49,10 +49,15 @@ try {
   await page
     .getByRole("heading", { name: "Beranda", exact: true })
     .waitFor({ timeout: 600_000 });
-  step = "membuka Pelaksanaan APBD-P";
-  await page.getByLabel("Rincian tahap Pelaksanaan").click();
-  await page.getByRole("link", { name: "APBD-P", exact: true }).click();
+  const stageCards = page.getByRole("navigation", { name: "Tahap pekerjaan" });
   if (existingCode) {
+    await stageCards
+      .getByRole("link", { name: "Pelaksanaan", exact: true })
+      .click();
+    await page
+      .getByRole("navigation", { name: "Sumber anggaran" })
+      .getByRole("link", { name: "APBD-P", exact: true })
+      .click();
     step = "mencari paket uji " + code;
     await page
       .getByRole("searchbox", { name: "Nama atau kode paket", exact: true })
@@ -66,12 +71,16 @@ try {
       .getByRole("link", { name: "Uji alur RAB " + code, exact: true })
       .click();
   } else {
+    await stageCards
+      .getByRole("link", { name: "Perencanaan", exact: true })
+      .click();
     await page.getByText("Buat paket pekerjaan", { exact: true }).click();
     const form = page
       .locator("form")
       .filter({ has: page.getByRole("button", { name: "Simpan paket" }) });
     await form.getByLabel("Nama paket").fill("Uji alur RAB " + code);
     await form.getByLabel("Kode paket").fill(code);
+    await form.getByLabel("Sumber anggaran").selectOption("APBD-P");
     await form
       .getByLabel("Tahun anggaran")
       .fill(String(new Date().getFullYear()));
@@ -79,10 +88,12 @@ try {
     step = "menyimpan paket " + code;
     await form.getByRole("button", { name: "Simpan paket" }).click();
   }
-  const folders = page.getByRole("group", { name: "Pilih folder" });
+  const folders = page.getByRole("navigation", { name: "Pilih folder" });
   await folders.waitFor();
+  const packageUrl = page.url();
+  assert.equal(await page.locator("#dokumen-folder").count(), 0);
   const folderNames = await folders
-    .getByRole("button")
+    .getByRole("link")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("aria-label")),
     );
@@ -99,15 +110,17 @@ try {
     existingCode ? folderNames.slice(0, 7) : folderNames,
     standardFolders,
   );
-  await folders.getByRole("button", { name: "RAB", exact: true }).click();
+  const rabLink = folders.getByRole("link", { name: "RAB", exact: true });
+  await rabLink.click();
+  const rab = page.getByRole("region", { name: "RAB", exact: true });
+  await rab.waitFor();
+  assert.ok(
+    new URL(page.url()).pathname.startsWith(
+      new URL(packageUrl).pathname + "/folder/",
+    ),
+  );
   const title = "RAB uji " + code;
   const bytes = samplePdf(code);
-  const rab = page
-    .getByRole("heading", {
-      name: "Dokumen aktif dalam folder RAB",
-      exact: true,
-    })
-    .locator("..");
   await rab
     .getByText("Belum ada dokumen aktif", { exact: true })
     .or(rab.getByRole("table"))
@@ -139,11 +152,20 @@ try {
   }
   step = "memeriksa isi folder setelah muat ulang";
   await page.reload();
-  await page
-    .getByRole("heading", { name: "Dokumen aktif dalam folder Usulan" })
+  await row.waitFor();
+  await page.goBack();
+  await folders.getByRole("link", { name: "Usulan", exact: true }).click();
+  const usulan = page.getByRole("region", { name: "Usulan", exact: true });
+  await usulan
+    .getByText("Belum ada dokumen aktif", { exact: true })
+    .or(usulan.getByRole("table"))
     .waitFor();
-  await page.getByText("Belum ada dokumen aktif", { exact: true }).waitFor();
-  await folders.getByRole("button", { name: "RAB", exact: true }).click();
+  assert.equal(await usulan.getByText(title, { exact: true }).count(), 0);
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Uji alur RAB " + code, exact: true })
+    .click();
+  await rabLink.click();
   await row.waitFor();
   step = "mengunduh dan membandingkan PDF";
   const [download] = await Promise.all([
@@ -153,6 +175,26 @@ try {
   assert.equal(download.suggestedFilename(), code + ".pdf");
   const saved = await readFile(await download.path());
   assert.ok(saved.equals(bytes));
+  step = "memeriksa paket dan berkas yang sama melalui ketiga menu";
+  const nav = page.getByRole("navigation", { name: "Navigasi utama" });
+  const folderPath = new URL(page.url()).pathname;
+  for (const stage of ["Perencanaan", "Pelaksanaan", "Pencairan"]) {
+    await nav.getByRole("link", { name: stage, exact: true }).click();
+    if (stage === "Pelaksanaan") {
+      await nav.getByRole("link", { name: "APBD-P", exact: true }).click();
+    }
+    await page
+      .getByRole("searchbox", { name: "Nama atau kode paket" })
+      .fill(code);
+    await page.getByRole("button", { name: "Terapkan filter" }).click();
+    await page
+      .getByRole("link", { name: "Uji alur RAB " + code, exact: true })
+      .click();
+    await rabLink.click();
+    await row.waitFor();
+    assert.equal(new URL(page.url()).pathname, folderPath);
+    assert.equal(new URL(page.url()).searchParams.get("tahap"), stage);
+  }
   console.log(
     "LULUS",
     code,

@@ -3,6 +3,22 @@ import { createClient } from "@/lib/supabase/browser";
 export const stageNames = ["Perencanaan", "Pelaksanaan", "Pencairan"] as const;
 export type Stage = (typeof stageNames)[number];
 export type Budget = "APBD" | "APBD-P";
+export type PackageMenu = { stage: Stage; budget: Budget | null };
+
+export function readPackageMenu(
+  stage: unknown,
+  budget: unknown,
+): PackageMenu | null {
+  const name = stageNames.find((value) => value === stage);
+  if (!name) return null;
+  return {
+    stage: name,
+    budget:
+      name === "Pelaksanaan" && (budget === "APBD" || budget === "APBD-P")
+        ? budget
+        : null,
+  };
+}
 export interface PackageFields {
   name: string;
   code: string;
@@ -45,7 +61,6 @@ export async function listPackages(filters: PackageFilters) {
       `${fields},file_count,letter_count,filled,folder_names,change_kind,disbursement_step`,
       { count: "exact" },
     )
-    .eq("stage", filters.stage)
     .order("created_at", { ascending: false })
     .order("id");
   if (filters.budget) request = request.eq("budget_source", filters.budget);
@@ -74,8 +89,32 @@ export async function listPackages(filters: PackageFilters) {
 }
 export function packageListUrl(stage: Stage, budget?: Budget | null) {
   const params = new URLSearchParams({ tahap: stage });
-  if (stage === "Pelaksanaan") params.set("anggaran", budget ?? "APBD");
+  if (stage === "Pelaksanaan" && budget) params.set("anggaran", budget);
   return "/paket?" + params;
+}
+export function packageDetailUrl(
+  packageId: string,
+  menu: PackageMenu | null,
+  folderId?: string,
+  upload = false,
+) {
+  const path = `/paket/${packageId}` + (folderId ? `/folder/${folderId}` : "");
+  const params = new URLSearchParams();
+  if (menu) params.set("tahap", menu.stage);
+  if (menu?.budget) params.set("anggaran", menu.budget);
+  if (upload) params.set("unggah", "1");
+  return params.size ? path + "?" + params : path;
+}
+export async function getPackageFolder(packageId: string, folderId: string) {
+  const { data, error } = await createClient()
+    .from("work_packages")
+    .select("name,document_folders!inner(name)")
+    .eq("id", packageId)
+    .eq("document_folders.id", folderId)
+    .maybeSingle();
+  if (error) throw error;
+  const folder = data?.document_folders[0];
+  return folder ? { name: folder.name, packageName: data.name } : null;
 }
 export async function getPackage(id: string) {
   const { data, error } = await createClient()

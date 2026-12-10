@@ -61,16 +61,15 @@ export function WorkActivity() {
     </ul>
   );
 }
-export function StageCount({ stage }: { stage: string }) {
+export function PackageCount() {
   const { data } = useLoad(
     useCallback(async () => {
       const r = await createClient()
         .from("work_packages")
-        .select("id", { head: true, count: "exact" })
-        .eq("stage", stage);
+        .select("id", { head: true, count: "exact" });
       if (r.error) throw r.error;
       return r.count;
-    }, [stage]),
+    }, []),
   );
   return typeof data === "number" ? (
     <span className="text-sm text-muted">{data} paket</span>

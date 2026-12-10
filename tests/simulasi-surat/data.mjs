@@ -108,7 +108,7 @@ if (
       );
     }
     await tx.query(
-      "insert into public.work_packages(id,name,code,fiscal_year,status,stage,created_by) values($1,$2,$3,extract(year from now()),'Simulasi','Pencairan',$4)",
+      "insert into public.work_packages(id,name,code,fiscal_year,status,stage,budget_source,created_by) values($1,$2,$3,extract(year from now()),'Simulasi','Perencanaan','APBD',$4)",
       [pkg, packageName, packageCode, uid(7)],
     );
     await asOfficer(tx, 7);

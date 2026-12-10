@@ -1,11 +1,20 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Archive,
+  ClipboardList,
+  HardHat,
+  ReceiptText,
   ChevronRight,
   Files,
   Mail,
@@ -16,6 +25,7 @@ import {
   Users,
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/browser";
+import { packageListUrl, readPackageMenu } from "@/lib/packages";
 
 const UserContext = createContext<User | null>(null);
 const AdminContext = createContext(false);
@@ -29,27 +39,112 @@ export function useWorkspaceUser() {
 
 const links = [
   { href: "/", label: "Beranda", icon: LayoutDashboard },
+  {
+    href: packageListUrl("Perencanaan"),
+    label: "Perencanaan",
+    icon: ClipboardList,
+  },
+  { href: packageListUrl("Pelaksanaan"), label: "Pelaksanaan", icon: HardHat },
+  { href: packageListUrl("Pencairan"), label: "Pencairan", icon: ReceiptText },
   { href: "/dokumen", label: "Dokumen aktif", icon: Files },
   { href: "/surat", label: "Surat", icon: Mail },
   { href: "/arsip", label: "Arsip", icon: Archive },
 ];
 
 const memberLink = { href: "/pengguna", label: "Pengguna", icon: Users };
-function Navigation({ path, admin }: { path: string; admin: boolean }) {
+export function WorkspaceBreadcrumb({
+  section,
+  parent,
+}: {
+  section: string;
+  parent?: { href: string; label: string };
+}) {
   return (
-    <nav aria-label="Navigasi utama" className="space-y-1">
-      {(admin ? [...links, memberLink] : links).map(
-        ({ href, label, icon: Icon }) => (
+    <nav
+      aria-label="Breadcrumb"
+      className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted"
+    >
+      <Link href="/">Ruang kerja</Link>
+      <ChevronRight size={14} aria-hidden="true" />
+      {parent && (
+        <>
           <Link
-            key={href}
-            href={href}
-            aria-current={path === href ? "page" : undefined}
-            className="nav-item"
+            href={parent.href}
+            className="action-link max-w-full break-words"
           >
-            <Icon size={18} aria-hidden="true" />
-            {label}
+            {parent.label}
           </Link>
-        ),
+          <ChevronRight size={14} aria-hidden="true" />
+        </>
+      )}
+      <span className="max-w-full break-words" aria-current="page">
+        {section}
+      </span>
+    </nav>
+  );
+}
+
+function Navigation({ path, admin }: { path: string; admin: boolean }) {
+  const params = useSearchParams();
+  const isList = path === "/paket";
+  const menu =
+    isList || path.startsWith("/paket/")
+      ? (readPackageMenu(params.get("tahap"), params.get("anggaran")) ??
+        (isList ? ({ stage: "Perencanaan", budget: null } as const) : null))
+      : null;
+  return (
+    <nav
+      aria-label="Navigasi utama"
+      className="space-y-1"
+      onClick={(event) => {
+        if (event.target instanceof Element && event.target.closest("a")) {
+          const drawer = event.currentTarget.closest("details");
+          if (drawer) drawer.open = false;
+        }
+      }}
+    >
+      {(admin ? [...links, memberLink] : links).map(
+        ({ href, label, icon: Icon }) => {
+          const currentStage = menu?.stage === label;
+          return (
+            <Fragment key={href}>
+              <Link
+                href={href}
+                aria-current={
+                  path === href || (currentStage && isList && !menu?.budget)
+                    ? "page"
+                    : currentStage
+                      ? "location"
+                      : undefined
+                }
+                className="nav-item"
+              >
+                <Icon size={18} aria-hidden="true" />
+                {label}
+              </Link>
+              {label === "Pelaksanaan" && currentStage && (
+                <div className="ml-6 space-y-1 border-l border-white/20 pl-2">
+                  {(["APBD", "APBD-P"] as const).map((source) => (
+                    <Link
+                      key={source}
+                      href={packageListUrl("Pelaksanaan", source)}
+                      className="nav-item"
+                      aria-current={
+                        menu?.budget === source
+                          ? isList
+                            ? "page"
+                            : "location"
+                          : undefined
+                      }
+                    >
+                      {source}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </Fragment>
+          );
+        },
       )}
     </nav>
   );
@@ -198,7 +293,11 @@ export function Workspace({ children }: { children: React.ReactNode }) {
   }
   const admin = membership.role === "admin";
   const section =
-    [...links, memberLink].find((link) => link.href === path)?.label ??
+    [
+      ...links,
+      memberLink,
+      { href: "/aktivitas", label: "Aktivitas terbaru" },
+    ].find((link) => link.href === path)?.label ??
     (path === "/paket"
       ? "Paket pekerjaan"
       : path.startsWith("/paket/")
@@ -294,14 +393,9 @@ export function Workspace({ children }: { children: React.ReactNode }) {
               )}
             </header>
             <main id="konten" tabIndex={-1} className="work-content">
-              <nav
-                aria-label="Breadcrumb"
-                className="mb-4 flex items-center gap-2 text-sm text-muted"
-              >
-                <Link href="/">Ruang kerja</Link>
-                <ChevronRight size={14} aria-hidden="true" />
-                <span aria-current="page">{section}</span>
-              </nav>
+              {!/^\/paket\/[^/]+\/folder\/[^/]+\/?$/.test(path) && (
+                <WorkspaceBreadcrumb section={section} />
+              )}
               {path === memberLink.href && !admin ? (
                 <h1>Halaman ini khusus admin.</h1>
               ) : (

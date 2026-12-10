@@ -10,7 +10,7 @@ do $$
 declare pkg uuid; l uuid; v integer:=0; token uuid; user_id uuid; protected boolean; uid_prefix text:='00000000-0000-4000-8000-';
 begin
   perform set_config('request.jwt.claim.sub',uid_prefix||'000000000007',true);
-  insert into public.work_packages(name,code,fiscal_year,status,stage) values('Paket uji','UJI',2026,'Berjalan','Pencairan') returning id into pkg;
+  insert into public.work_packages(name,code,fiscal_year,status,stage,budget_source) values('Paket uji','UJI',2026,'Berjalan','Perencanaan','APBD') returning id into pkg;
   for i in 1..6 loop
     perform public.assign_letter_duty(pkg,(uid_prefix||lpad(i::text,12,'0'))::uuid,i);
   end loop;

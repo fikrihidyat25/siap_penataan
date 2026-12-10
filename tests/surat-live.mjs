@@ -109,7 +109,8 @@ try {
       code,
       fiscal_year: new Date().getFullYear(),
       status: "Uji internal",
-      stage: "Pencairan",
+      stage: "Perencanaan",
+      budget_source: "APBD",
     })
     .select("id")
     .single()
@@ -126,30 +127,31 @@ try {
   const author = officers[0].page;
   stage = "unggah dan unduh RAB";
   await author.goto(origin + "/paket/" + pkg.id);
-  await author.getByRole("button", { name: "RAB", exact: true }).click();
+  await author.getByRole("link", { name: "RAB", exact: true }).click();
   const folder = author.locator("#dokumen-folder");
   await folder.locator("summary").click();
   const rab = new jsPDF();
   rab.text("RAB sintetis untuk pengujian " + code, 20, 30);
   const bytes = Buffer.from(rab.output("arraybuffer"));
   await folder.getByLabel("Judul dokumen").fill(attachment);
-  await folder
-    .getByLabel("Berkas", { exact: true })
-    .setInputFiles({
-      name: code + ".pdf",
-      mimeType: "application/pdf",
-      buffer: bytes,
-    });
+  await folder.getByLabel("Berkas", { exact: true }).setInputFiles({
+    name: code + ".pdf",
+    mimeType: "application/pdf",
+    buffer: bytes,
+  });
   await folder.getByRole("button", { name: "Simpan dokumen" }).click();
   const row = folder.getByRole("row").filter({ hasText: attachment });
   await row.waitFor();
   await author.reload();
-  await author.getByRole("button", { name: "RAB", exact: true }).click();
   const download = author.waitForEvent("download");
   await row.getByRole("button", { name: "Unduh", exact: true }).click();
   assert.deepEqual(await readFile(await (await download).path()), bytes);
 
   stage = "menyusun dan mengajukan draf";
+  await author
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .locator(`a[href="/paket/${pkg.id}"]`)
+    .click();
   await author.getByRole("link", { name: "Buat surat terkait" }).click();
   await author.getByLabel("Template surat").selectOption("Pengajuan pencairan");
   await author.getByLabel("Nomor surat").fill(number);

@@ -1,22 +1,18 @@
 import { PackageList } from "@/components/package-list";
-import { stageNames, type PackageFilters } from "@/lib/packages";
+import { readPackageMenu, type PackageFilters } from "@/lib/packages";
 export const metadata = { title: "Paket pekerjaan · SIAP Penataan" };
 
 export default async function Packages({ searchParams }: PageProps<"/paket">) {
   const params = await searchParams;
   const field = (key: string) =>
     typeof params[key] === "string" ? params[key].trim() : "";
-  const stage =
-    stageNames.find((value) => value === field("tahap")) ?? "Perencanaan";
+  const menu = readPackageMenu(params.tahap, params.anggaran) ?? {
+    stage: "Perencanaan",
+    budget: null,
+  };
   const filters: PackageFilters = {
-    completeness: stage === "Perencanaan" ? field("folder") : "",
-    stage,
-    budget:
-      stage === "Pelaksanaan"
-        ? field("anggaran") === "APBD-P"
-          ? "APBD-P"
-          : "APBD"
-        : null,
+    completeness: menu.stage === "Perencanaan" ? field("folder") : "",
+    ...menu,
     query: field("q").slice(0, 200),
     status: field("status").slice(0, 100),
     year: /^\d{4}$/.test(field("tahun")) ? Number(field("tahun")) : null,

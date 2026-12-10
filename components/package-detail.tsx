@@ -1,79 +1,77 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PackageOfficers } from "./package-officers";
 import { PackageFolderCreate } from "./package-folder-create";
 import { useWorkspaceAdmin } from "./workspace";
 import { LetterList } from "./letter-list";
 import { LinkLetter } from "./link-letter";
-import { useEffect, useState } from "react";
-import { DocumentList } from "@/components/document-list";
-import { getPackage, packageListUrl } from "@/lib/packages";
+import { useCallback, useRef, useState } from "react";
+import {
+  getPackage,
+  packageDetailUrl,
+  packageListUrl,
+  type PackageMenu,
+} from "@/lib/packages";
+import { useLoad } from "./use-load";
 
-export function PackageDetail({ id }: { id: string }) {
+export function PackageDetail({
+  id,
+  menu,
+}: {
+  id: string;
+  menu: PackageMenu | null;
+}) {
   const admin = useWorkspaceAdmin();
-  const [record, setRecord] =
-    useState<Awaited<ReturnType<typeof getPackage>>>();
-  const [failed, setFailed] = useState(false);
-  const [attempt, retry] = useState(0);
-  const [selected, select] = useState("");
+  const router = useRouter();
+  const {
+    data: record,
+    error,
+    reload,
+  } = useLoad(useCallback(() => getPackage(id), [id]));
+  const firstFolder = useRef<HTMLAnchorElement>(null);
+  const [choosingUpload, setChoosingUpload] = useState(false);
   const [letterRevision, refreshLetters] = useState(0);
-  useEffect(() => {
-    let active = true;
-    getPackage(id)
-      .then((row) => {
-        if (active) setRecord(row);
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [id, attempt]);
-  if (failed)
+  if (error)
     return (
       <div role="alert" className="notice">
         Detail paket gagal dimuat.{" "}
-        <button
-          className="action-link"
-          onClick={() => {
-            setFailed(false);
-            retry(attempt + 1);
-          }}
-        >
+        <button className="action-link" onClick={reload}>
           Coba lagi
         </button>
       </div>
     );
   if (record === undefined) return <p role="status">Memuat detail paket…</p>;
   if (!record) return <h1>Paket tidak ditemukan atau akses dibatasi.</h1>;
+  const currentMenu = menu ?? {
+    stage: record.stage,
+    budget: record.stage === "Pelaksanaan" ? record.budget_source : null,
+  };
   const folders = [...record.document_folders].sort(
     (a, b) => a.position - b.position,
   );
-  const folder = folders.find((f) => f.id === selected) ?? folders[0];
   return (
     <>
       <Link
         className="action-link"
-        href={packageListUrl(record.stage, record.budget_source)}
+        href={packageListUrl(currentMenu.stage, currentMenu.budget)}
       >
-        Kembali ke daftar {record.stage}
+        Kembali ke daftar {currentMenu.stage}
       </Link>
       <div className="page-heading mt-4">
         <h1 className="break-words">{record.name}</h1>
         <div className="flex flex-wrap gap-2">
-          <a
-            href="#dokumen-folder"
+          <button
+            type="button"
             className="button-primary"
+            disabled={!folders.length}
             onClick={() => {
-              const details = document.querySelector<HTMLDetailsElement>(
-                "#dokumen-folder details",
-              );
-              if (details) details.open = true;
+              setChoosingUpload(true);
+              firstFolder.current?.focus();
             }}
           >
             Unggah berkas
-          </a>
+          </button>
           <Link className="button-secondary" href={"/surat/baru?paket=" + id}>
             Buat surat terkait
           </Link>
@@ -83,9 +81,7 @@ export function PackageDetail({ id }: { id: string }) {
         {Object.entries({
           "Kode paket": record.code,
           "Tahun anggaran": record.fiscal_year,
-          Tahap: [record.stage, record.budget_source]
-            .filter(Boolean)
-            .join(" · "),
+          "Sumber anggaran": record.budget_source ?? "Belum ditetapkan",
           "Status pekerjaan": record.status,
           "Dokumen aktif": folders.reduce(
             (sum, f) => sum + (f.documents[0]?.count ?? 0),
@@ -108,28 +104,36 @@ export function PackageDetail({ id }: { id: string }) {
       </dl>
       <PackageFolderCreate
         packageId={id}
-        onCreated={(folderId) => {
-          select(folderId);
-          retry((value) => value + 1);
-        }}
+        onCreated={(folderId) =>
+          router.push(packageDetailUrl(id, menu, folderId))
+        }
       />
-      <div
+      {choosingUpload && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <p role="status">Pilih folder tujuan unggahan.</p>
+          <button
+            className="action-link"
+            onClick={() => {
+              setChoosingUpload(false);
+              firstFolder.current?.focus();
+            }}
+          >
+            Batal
+          </button>
+        </div>
+      )}
+      <nav
         className="my-4 grid grid-cols-2 gap-3 md:grid-cols-4"
-        role="group"
         aria-label="Pilih folder"
       >
-        {folders.map((f) => (
-          <button
+        {folders.map((f, index) => (
+          <Link
             key={f.id}
-            className={
-              "border bg-surface p-4 text-left rounded-control " +
-              (f.id === folder?.id
-                ? "border-accent ring-1 ring-accent"
-                : "border-line")
-            }
-            aria-pressed={f.id === folder?.id}
+            ref={index === 0 ? firstFolder : undefined}
+            href={packageDetailUrl(id, menu, f.id, choosingUpload)}
+            className="min-w-0 rounded-control border border-line bg-surface p-4 hover:border-accent"
             aria-label={f.name}
-            onClick={() => select(f.id)}
+            aria-describedby={`jumlah-${f.id}`}
           >
             <svg
               viewBox="0 0 80 64"
@@ -146,27 +150,14 @@ export function PackageDetail({ id }: { id: string }) {
               />
             </svg>
             <strong className="break-words">{f.name}</strong>
-            <span className="block text-sm text-muted">
+            <span id={`jumlah-${f.id}`} className="block text-sm text-muted">
               {f.documents[0]?.count ?? 0} berkas
             </span>
-          </button>
+          </Link>
         ))}
-      </div>
-      {folder && (
-        <section id="dokumen-folder">
-          <h3 className="mb-3 break-words font-semibold">
-            Dokumen aktif dalam folder {folder.name}
-          </h3>
-          <DocumentList
-            key={folder.id}
-            status="active"
-            folderId={folder.id}
-            onFolderChanged={() => retry((v) => v + 1)}
-          />
-        </section>
-      )}
+      </nav>
       <h2 className="section-title mb-3 mt-8">
-        {record.stage === "Pencairan"
+        {currentMenu.stage === "Pencairan"
           ? "Pengajuan dan status pencairan"
           : "Surat terkait"}
       </h2>

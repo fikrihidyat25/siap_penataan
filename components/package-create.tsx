@@ -1,22 +1,21 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createPackage, type Budget, type Stage } from "@/lib/packages";
+import { createPackage, packageDetailUrl } from "@/lib/packages";
 
-export function PackageCreate({
-  stage,
-  budget,
-}: {
-  stage: Stage;
-  budget: Budget | null;
-}) {
+export function PackageCreate() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [budget, setBudget] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const value = (key: string) => String(data.get(key) ?? "").trim();
+    if (budget !== "APBD" && budget !== "APBD-P") {
+      setError("Pilih sumber anggaran paket.");
+      return;
+    }
     if (!value("name") || !value("code") || !value("status")) {
       setError("Isi nama, kode, dan status pekerjaan.");
       return;
@@ -25,7 +24,7 @@ export function PackageCreate({
     setError("");
     try {
       const id = await createPackage({
-        stage,
+        stage: "Perencanaan",
         budget_source: budget,
         ...(budget === "APBD-P"
           ? { change_kind: value("change_kind") || null }
@@ -36,7 +35,7 @@ export function PackageCreate({
         description: value("description"),
         fiscal_year: Number(value("year")),
       });
-      router.push("/paket/" + id);
+      router.push(packageDetailUrl(id, { stage: "Perencanaan", budget: null }));
     } catch {
       setBusy(false);
       setError("Paket gagal disimpan. Periksa koneksi dan hak akses Anda.");
@@ -52,8 +51,8 @@ export function PackageCreate({
         className="grid gap-4 border-t border-line p-4 sm:grid-cols-2"
       >
         <p className="text-sm text-muted sm:col-span-2">
-          Paket akan disimpan di {stage}
-          {budget && " · " + budget} dengan tujuh folder dokumen.
+          Paket dan tujuh folder dokumennya dapat dibuka dari Perencanaan,
+          Pelaksanaan, dan Pencairan.
         </p>
         {(
           [
@@ -82,6 +81,20 @@ export function PackageCreate({
             max="9999"
             required
           />
+        </label>
+        <label className="label">
+          Sumber anggaran
+          <select
+            className="input mt-1 block w-full"
+            name="budget_source"
+            required
+            value={budget}
+            onChange={(event) => setBudget(event.target.value)}
+          >
+            <option value="">Pilih sumber anggaran</option>
+            <option>APBD</option>
+            <option>APBD-P</option>
+          </select>
         </label>
         {budget === "APBD-P" && (
           <label className="label">

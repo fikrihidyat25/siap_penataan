@@ -6,8 +6,8 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000044',true);
 do $$ begin
   begin
-    insert into public.work_packages(name,code,fiscal_year,status,stage)
-      values ('Paket uji','P4',2026,'Persiapan','Perencanaan');
+    insert into public.work_packages(name,code,fiscal_year,status,stage,budget_source)
+      values ('Paket uji','P4',2026,'Persiapan','Perencanaan','APBD');
     raise exception 'Akun pending berhasil membuat paket';
   exception when insufficient_privilege then null; end;
 end $$;
@@ -17,8 +17,16 @@ set local role authenticated;
 do $$
 declare package_uuid uuid; custom_folder uuid; test_doc uuid := gen_random_uuid();
 begin
-  insert into public.work_packages(name,code,fiscal_year,status,stage,budget_source)
-    values ('Paket uji','P4',2026,'Berjalan','Pelaksanaan','APBD-P') returning id into package_uuid;
+  insert into public.work_packages(name,code,fiscal_year,status,stage,budget_source,change_kind)
+    values ('Paket uji','P4',2026,'Berjalan','Perencanaan','APBD-P','Perubahan') returning id into package_uuid;
+  if not exists(select from public.package_summary where id=package_uuid and budget_source='APBD-P' and change_kind='Perubahan')
+    or exists(select from public.package_summary where id=package_uuid and budget_source='APBD')
+  then raise exception 'Paket Perencanaan tidak sesuai dengan sumber anggaran Pelaksanaan'; end if;
+  begin
+    insert into public.work_packages(name,code,fiscal_year,status,stage,budget_source,change_kind)
+      values ('Paket uji','P4',2026,'Persiapan','Perencanaan','APBD','Perubahan');
+    raise exception 'Keterangan APBD-P diterima untuk APBD';
+  exception when check_violation then null; end;
   if (select array_agg(name order by position) from public.document_folders where package_id=package_uuid)
      is distinct from array['Usulan','Data Survey','Dokumen','RAB','Gambar','RKS','EE']
   then raise exception 'Folder standar tidak sesuai'; end if;
