@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DocumentActionDialog } from "./document-action-dialog";
+import { useWorkspaceAdmin } from "./workspace";
 import {
   changeDocument,
   canPreview,
@@ -16,7 +18,7 @@ type Props = {
   filtered: boolean;
   status: DocumentStatus;
   currentUserId: string;
-  onChanged: () => void;
+  onChanged: (message?: string) => void;
 };
 
 function formatSize(bytes: number) {
@@ -33,8 +35,13 @@ export function DocumentTable({
   currentUserId,
   onChanged,
 }: Props) {
+  const isAdmin = useWorkspaceAdmin();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [action, setAction] = useState<{
+    kind: "edit" | "delete";
+    doc: DocumentRecord;
+  } | null>(null);
   const [preview, setPreview] = useState<{
     url: string;
     doc: DocumentRecord;
@@ -124,6 +131,16 @@ export function DocumentTable({
 
   return (
     <div className="mt-5 overflow-x-auto border border-line bg-surface">
+      {action && (
+        <DocumentActionDialog
+          doc={action.doc}
+          action={action.kind}
+          onClose={(refresh, message) => {
+            setAction(null);
+            if (refresh) onChanged(message);
+          }}
+        />
+      )}
       {preview && (
         <dialog
           ref={dialog}
@@ -175,7 +192,12 @@ export function DocumentTable({
             <tr key={document.id} className="border-t border-line align-top">
               <td className="sm:max-w-sm sm:p-4">
                 <p className="font-medium">{document.title}</p>
-                {!document.is_shared && (
+                {document.delete_pending && (
+                  <p className="text-xs text-muted">
+                    Penghapusan belum selesai
+                  </p>
+                )}
+                {!document.delete_pending && !document.is_shared && (
                   <span className="text-xs text-muted">Pribadi</span>
                 )}
                 <p
@@ -199,43 +221,76 @@ export function DocumentTable({
               <td className="whitespace-nowrap text-muted sm:p-4">
                 {formatSize(document.size_bytes)}
               </td>
-              <td className="whitespace-nowrap sm:p-4 sm:text-right">
-                {canPreview(document.mime_type) && (
-                  <button
-                    className="action-link mr-3"
-                    disabled={busyId === document.id}
-                    onClick={() => open(document)}
-                  >
-                    Buka
-                  </button>
-                )}
-                <button
-                  className="py-1 font-medium text-accent hover:underline disabled:opacity-50"
-                  disabled={busyId === document.id}
-                  onClick={() => download(document)}
-                >
-                  Unduh
-                </button>
-                {!document.is_shared &&
-                  document.created_by === currentUserId && (
+              <td className="sm:p-4">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:justify-end">
+                  {!document.delete_pending &&
+                    canPreview(document.mime_type) && (
+                      <button
+                        className="action-link"
+                        disabled={busyId === document.id}
+                        onClick={() => open(document)}
+                      >
+                        Buka
+                      </button>
+                    )}
+                  {!document.delete_pending && (
                     <button
-                      className="ml-4 action-link"
+                      className="py-1 font-medium text-accent hover:underline disabled:opacity-50"
                       disabled={busyId === document.id}
-                      onClick={() => change(document, "share")}
+                      onClick={() => download(document)}
                     >
-                      Bagikan
+                      Unduh
                     </button>
                   )}
-                {status === "active" &&
-                  document.created_by === currentUserId && (
-                    <button
-                      className="ml-4 py-1 font-medium hover:underline disabled:opacity-50"
-                      disabled={busyId === document.id}
-                      onClick={() => change(document, "archive")}
-                    >
-                      Arsipkan
-                    </button>
+                  {!document.delete_pending &&
+                    !document.is_shared &&
+                    document.created_by === currentUserId && (
+                      <button
+                        className="action-link"
+                        disabled={busyId === document.id}
+                        onClick={() => change(document, "share")}
+                      >
+                        Bagikan
+                      </button>
+                    )}
+                  {!document.delete_pending &&
+                    status === "active" &&
+                    document.created_by === currentUserId && (
+                      <button
+                        className="py-1 font-medium hover:underline disabled:opacity-50"
+                        disabled={busyId === document.id}
+                        onClick={() => change(document, "archive")}
+                      >
+                        Arsipkan
+                      </button>
+                    )}
+                  {(document.created_by === currentUserId ||
+                    (isAdmin &&
+                      (document.is_shared || document.delete_pending))) && (
+                    <>
+                      {!document.delete_pending && (
+                        <button
+                          className="action-link"
+                          disabled={busyId !== null}
+                          onClick={() =>
+                            setAction({ kind: "edit", doc: document })
+                          }
+                        >
+                          Edit
+                        </button>
+                      )}
+                      <button
+                        className="py-1 font-semibold text-error hover:underline"
+                        disabled={busyId !== null}
+                        onClick={() =>
+                          setAction({ kind: "delete", doc: document })
+                        }
+                      >
+                        {document.delete_pending ? "Lanjutkan hapus" : "Hapus"}
+                      </button>
+                    </>
                   )}
+                </div>
               </td>
             </tr>
           ))}

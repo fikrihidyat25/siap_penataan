@@ -35,6 +35,7 @@ export function DocumentList({
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
+  const [notice, setNotice] = useState("");
   const key = JSON.stringify([
     user.id,
     status,
@@ -85,6 +86,9 @@ export function DocumentList({
           </Link>
         </p>
       )}
+      <p role="status" className="mt-3 text-sm text-success empty:hidden">
+        {notice}
+      </p>
       {current?.failed ? (
         <div role="alert" className="notice mt-4">
           Daftar dokumen gagal dimuat.{" "}
@@ -99,7 +103,10 @@ export function DocumentList({
           status={status}
           filtered={Boolean(query)}
           currentUserId={user.id}
-          onChanged={refresh}
+          onChanged={(message) => {
+            setNotice(message ?? "");
+            refresh();
+          }}
         />
       )}
       {current && !current.failed && current.count > 0 && (

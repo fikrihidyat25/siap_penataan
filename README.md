@@ -19,6 +19,14 @@ Untuk menambahkan folder sendiri pada detail paket, terapkan `supabase/migration
 
 Klik kartu folder untuk membuka daftar berkasnya. Pilih **Unggah dokumen** untuk menambah berkas ke folder itu. Klik nama paket pada breadcrumb untuk kembali ke daftar folder.
 
+## Mengedit dan menghapus dokumen
+
+Setelah migrasi paket lintas tahap, jalankan [migrasi tindakan dokumen](supabase/migrations/20261210020000_document_edit_delete.sql), lalu [migrasi akses admin](supabase/migrations/20261210030000_admin_document_actions.sql) di SQL Editor Supabase. Jika migrasi tindakan dokumen sudah diterapkan, cukup jalankan migrasi akses admin.
+
+Di folder paket, Dokumen aktif, atau Arsip, pengunggah aktif dapat memilih **Edit** untuk mengubah judul dan keterangan. Admin aktif juga dapat mengedit dan menghapus dokumen bersama milik pegawai lain. Untuk menghapus satu berkas, pilih **Hapus**, periksa nama berkas, lalu pilih **Hapus permanen**.
+
+Dokumen yang dipakai dalam surat atau riwayat pengajuan dilindungi dari penghapusan. Jika koneksi terputus selama penghapusan, buka kembali daftar dan pilih **Lanjutkan hapus** pada berkas tersebut.
+
 ## Mencoba surat, pencairan dan QR
 
 Pada proyek Supabase pengembangan yang sudah memiliki migrasi paket, terapkan `20261209020000_letter_drafts.sql` lalu `20261209030000_letter_workflow.sql` dari `supabase/migrations` satu kali sesuai urutan. Migrasi kedua membutuhkan tabel draf dari migrasi pertama. Jalankan ulang aplikasi dengan dependensi dari `npm ci`.

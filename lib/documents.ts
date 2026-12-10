@@ -18,6 +18,7 @@ export type DocumentRecord = {
   created_by: string;
   created_at: string;
   archived_at: string | null;
+  delete_pending?: boolean;
 };
 
 const allowedExtensions = new Set([
@@ -62,10 +63,7 @@ export async function listDocuments(
   const supabase = createClient();
   let request = supabase
     .from("documents")
-    .select(
-      "id,title,description,file_name,file_path,mime_type,size_bytes,status,created_by,created_at,archived_at,is_shared",
-      { count: "exact" },
-    )
+    .select("*", { count: "exact" })
     .eq("status", status)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -170,4 +168,68 @@ export async function changeDocument(
   });
   if (error)
     throw new Error("Dokumen gagal diubah. Periksa akses dan coba lagi.");
+}
+
+function documentActionError(code: string, fallback: string) {
+  switch (code) {
+    case "PGRST202":
+      return new Error(
+        "Fitur ini belum aktif di database. Hubungi pengelola untuk menerapkan migrasi dokumen.",
+      );
+    case "42501":
+      return new Error("Akun Anda tidak dapat mengubah dokumen ini.");
+    case "23503":
+      return new Error(
+        "Dokumen masih digunakan dalam surat atau riwayat pengajuannya.",
+      );
+    case "40001":
+      return new Error(
+        "Data dokumen sudah berubah. Tutup formulir, muat ulang, lalu coba lagi.",
+      );
+    case "22023":
+      return new Error(
+        "Isi judul dengan 1–200 karakter dan keterangan maksimal 1.000 karakter.",
+      );
+    default:
+      return new Error(fallback);
+  }
+}
+
+export async function editDocument(
+  doc: DocumentRecord,
+  title: string,
+  description: string,
+) {
+  const { error } = await createClient().rpc("edit_document_details", {
+    document_id: doc.id,
+    original_title: doc.title,
+    original_description: doc.description,
+    new_title: title.trim(),
+    new_description: description.trim() || null,
+  });
+  if (error)
+    throw documentActionError(
+      error.code,
+      "Perubahan gagal disimpan. Coba lagi.",
+    );
+}
+
+export async function deleteDocument(id: string) {
+  const db = createClient();
+  const retry =
+    "Penghapusan belum selesai. Pilih Hapus lagi untuk melanjutkan.";
+  const advance = async () => {
+    const { data, error } = await db.rpc("request_document_deletion", {
+      document_id: id,
+    });
+    if (error) throw documentActionError(error.code, retry);
+    if (data !== null && (typeof data !== "string" || !data))
+      throw new Error(retry);
+    return data as string | null;
+  };
+  // The RPC returns the verified storage path until the object is gone.
+  const path = await advance();
+  if (path === null) return;
+  const { error } = await db.storage.from("documents").remove([path]);
+  if (error || (await advance()) !== null) throw new Error(retry);
 }
