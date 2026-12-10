@@ -7,7 +7,7 @@ export function PackageCreate() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [budget, setBudget] = useState("");
+  const [budget, setBudget] = useState("APBD");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -91,7 +91,6 @@ export function PackageCreate() {
             value={budget}
             onChange={(event) => setBudget(event.target.value)}
           >
-            <option value="">Pilih sumber anggaran</option>
             <option>APBD</option>
             <option>APBD-P</option>
           </select>

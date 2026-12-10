@@ -63,7 +63,10 @@ export async function listPackages(filters: PackageFilters) {
     )
     .order("created_at", { ascending: false })
     .order("id");
-  if (filters.budget) request = request.eq("budget_source", filters.budget);
+  if (filters.budget === "APBD")
+    request = request.or("budget_source.eq.APBD,budget_source.is.null");
+  else if (filters.budget === "APBD-P")
+    request = request.eq("budget_source", "APBD-P");
   if (filters.year) request = request.eq("fiscal_year", filters.year);
   if (filters.completeness === "penuh") request = request.eq("filled", 7);
   if (filters.completeness === "sebagian") request = request.lt("filled", 7);

@@ -13,7 +13,7 @@ Aplikasi internal Bidang Penataan menggunakan Next.js App Router, React, TypeScr
 
 Jalankan migrasi di `supabase/migrations/` sesuai urutan nama pada proyek pengembangan. Jika migrasi folder tambahan sudah terpasang, jalankan [migrasi paket lintas tahap](supabase/migrations/20261210010000_shared_work_packages.sql) satu kali di SQL Editor.
 
-Di **Perencanaan → Buat paket pekerjaan**, isi identitas dan pilih APBD atau APBD-P. Paket yang disimpan langsung tersedia di ketiga menu dengan folder dan surat yang sama. Di **Pelaksanaan**, pilih sumber anggaran untuk menyaring daftar. **Semua anggaran** juga menampilkan paket lama yang sumber anggarannya belum ditetapkan. Di **Pencairan**, status pengajuan mengikuti alur surat paket.
+Di **Perencanaan → Buat paket pekerjaan**, isi identitas paket. Sumber anggaran awal adalah **APBD** dan bisa diganti ke **APBD-P** sebelum menyimpan. Paket langsung tersedia di ketiga menu dengan folder dan surat yang sama. Di **Pelaksanaan → APBD**, paket biasa dan paket lama tanpa anggaran muncul otomatis. **APBD-P** menampilkan paket dengan sumber APBD-P. **Semua anggaran** menampilkan seluruh paket. Di **Pencairan**, status pengajuan mengikuti alur surat paket.
 
 Untuk menambahkan folder sendiri pada detail paket, terapkan `supabase/migrations/20261210000000_custom_package_folders.sql` setelah migrasi alur surat. Admin dan pegawai aktif dapat memilih **Tambah folder**. Berkas di folder tambahan masuk ke total dokumen paket. Kelengkapan perencanaan dihitung dari tujuh folder standar.
 

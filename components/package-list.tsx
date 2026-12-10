@@ -178,6 +178,11 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                     >
                       {row.name}
                     </Link>
+                    {budget === "APBD" && row.budget_source === null && (
+                      <p className="mt-1 text-sm text-muted">
+                        Sumber anggaran belum ditetapkan
+                      </p>
+                    )}
                   </td>
                   <td className="p-3">{row.code}</td>
                   <td className="p-3">{row.fiscal_year}</td>

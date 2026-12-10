@@ -1,7 +1,7 @@
 # WORKFLOW — Business rules draft
 
 ## Packages
-Admin dan pegawai aktif dapat membuat paket di Perencanaan. Sumber anggaran menentukan daftar APBD atau APBD-P di Pelaksanaan. Paket yang sama langsung tersedia di Pencairan dengan status awal “Belum ada pengajuan” sampai surat pengajuan tersedia. Semua menu memakai ID paket, folder, berkas dan surat yang sama.
+Admin dan pegawai aktif dapat membuat paket di Perencanaan. Pilihan awal sumber anggaran adalah APBD. Petugas dapat memilih APBD-P untuk paket yang dibiayai anggaran perubahan. Di Pelaksanaan, tab APBD memuat paket APBD serta paket lama yang sumber anggarannya masih kosong. Tab APBD-P memuat paket dengan sumber APBD-P. Paket yang sama langsung tersedia di Pencairan dengan status awal “Belum ada pengajuan” sampai surat pengajuan tersedia. Semua menu memakai ID paket, folder, berkas dan surat yang sama.
 
 ## Correspondence
 Keputusan pemilik: seluruh surat mengikuti alur Penyedia Jasa → Konsultan Pengawas → Pelaksana Teknis → Tim Teknis Kegiatan → PPTK → PPK, menggantikan alur Kasi dan Kabid pada rancangan awal. PPTK dan PPK sama-sama memberikan persetujuan internal, dan QR digunakan untuk verifikasi dokumen. Penugasan akun pada setiap tahap, pengembalian revisi, dan penomoran masih perlu dirinci. QR bukan tanda tangan elektronik tersertifikasi.

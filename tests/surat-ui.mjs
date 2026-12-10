@@ -19,6 +19,21 @@ const pkg = {
   code: "UJI-01",
   name: "Pemeriksaan bangunan",
 };
+const packageRows = [
+  { ...pkg, budget_source: null },
+  {
+    ...pkg,
+    id: "00000000-0000-4000-8000-000000000006",
+    name: "Paket induk",
+    budget_source: "APBD",
+  },
+  {
+    ...pkg,
+    id: "00000000-0000-4000-8000-000000000007",
+    name: "Paket perubahan",
+    budget_source: "APBD-P",
+  },
+];
 const id = "00000000-0000-4000-8000-000000000003",
   token = "00000000-0000-4000-8000-000000000004";
 const doc = {
@@ -93,11 +108,29 @@ try {
     switch (resource) {
       case "memberships":
         return send({ role: "employee", status: "active" });
+      case "package_summary": {
+        const budget = url.searchParams.get("budget_source");
+        const or = url.searchParams.get("or");
+        if (or) {
+          assert.equal(or, "(budget_source.eq.APBD,budget_source.is.null)");
+          return send(
+            packageRows.filter(
+              (row) =>
+                row.budget_source === "APBD" || row.budget_source === null,
+            ),
+          );
+        }
+        return send(
+          budget
+            ? packageRows.filter((row) => budget === "eq." + row.budget_source)
+            : packageRows,
+        );
+      }
       case "work_packages":
         if (req.method() === "HEAD") {
           return route.fulfill({
             status: 200,
-            headers: { ...headers, "content-range": "0-0/1" },
+            headers: { ...headers, "content-range": "0-2/3" },
           });
         }
         return send(url.searchParams.has("id") ? pkg : [pkg]);
@@ -180,9 +213,29 @@ try {
   await page.getByLabel("Kata sandi").fill("fixture-only");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   const stages = page.getByRole("navigation", { name: "Tahap pekerjaan" });
-  await stages.getByText("1 paket", { exact: true }).waitFor();
+  await stages.getByText("3 paket", { exact: true }).waitFor();
   assert.equal(await stages.getByRole("link").count(), 3);
   assert.deepEqual(detailRequests, []);
+  await stages.getByRole("link", { name: "Pelaksanaan" }).click();
+  const budgets = page.getByRole("navigation", { name: "Sumber anggaran" });
+  const rows = page.getByRole("table").getByRole("link");
+  await budgets.getByRole("link", { name: "APBD", exact: true }).click();
+  await page
+    .getByText("Sumber anggaran belum ditetapkan", { exact: true })
+    .waitFor();
+  assert.deepEqual(await rows.allTextContents(), [pkg.name, "Paket induk"]);
+  await budgets.getByRole("link", { name: "APBD-P", exact: true }).click();
+  await rows.filter({ hasText: "Paket perubahan" }).waitFor();
+  assert.deepEqual(await rows.allTextContents(), ["Paket perubahan"]);
+  await budgets
+    .getByRole("link", { name: "Semua anggaran", exact: true })
+    .click();
+  await rows.nth(2).waitFor();
+  assert.deepEqual(
+    await rows.allTextContents(),
+    packageRows.map((row) => row.name),
+  );
+  await page.getByRole("link", { name: "Beranda", exact: true }).click();
   await page.getByRole("link", { name: "Aktivitas terbaru" }).click();
   await page.getByText("Belum ada aktivitas.", { exact: true }).waitFor();
   await page.goBack();
