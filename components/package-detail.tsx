@@ -13,6 +13,7 @@ import {
   packageListUrl,
   type PackageMenu,
 } from "@/lib/packages";
+import { useDataRevision } from "./use-data-revision";
 import { useLoad } from "./use-load";
 
 export function PackageDetail({
@@ -22,13 +23,17 @@ export function PackageDetail({
   id: string;
   menu: PackageMenu | null;
 }) {
+  const revision = useDataRevision();
   const admin = useWorkspaceAdmin();
   const router = useRouter();
   const {
     data: record,
     error,
     reload,
-  } = useLoad(useCallback(() => getPackage(id), [id]));
+  } = useLoad(
+    useCallback(() => getPackage(id), [id]),
+    revision,
+  );
   const firstFolder = useRef<HTMLAnchorElement>(null);
   const [choosingUpload, setChoosingUpload] = useState(false);
   const [letterRevision, refreshLetters] = useState(0);

@@ -130,14 +130,46 @@ export async function getPackage(id: string) {
   return data as unknown as
     (PackageRecord & { document_folders: Folder[] }) | null;
 }
-export async function createPackage(input: PackageFields) {
-  const { data, error } = await createClient()
-    .from("work_packages")
-    .insert(input)
-    .select("id")
-    .single();
-  if (error) throw error;
-  return String(data.id);
+function packageError(code: string) {
+  const messages: Record<string, string> = {
+    PGRST202: "Migrasi pengelolaan paket belum diterapkan di Supabase.",
+    "23514":
+      "Data paket ditolak. Periksa tahun dan sumber anggaran serta migrasi paket lintas tahap.",
+    "42501": "Akun ini belum memiliki izin untuk tindakan tersebut.",
+    "23503":
+      "Paket masih memiliki dokumen atau surat. Periksa isi paket dan arsip.",
+    "40001": "Data paket berubah. Muat ulang sebelum mengedit kembali.",
+  };
+  return new Error(
+    messages[code] ?? "Permintaan gagal. Periksa koneksi dan coba lagi.",
+  );
+}
+export async function savePackage(
+  input: PackageFields,
+  existing?: PackageRecord,
+) {
+  const previous = existing && {
+    name: existing.name,
+    code: existing.code,
+    status: existing.status,
+    fiscal_year: existing.fiscal_year,
+    description: existing.description,
+    budget_source: existing.budget_source,
+    change_kind: existing.change_kind ?? null,
+  };
+  const { data, error } = await createClient().rpc("save_work_package", {
+    pkg: existing?.id ?? null,
+    details: input,
+    previous: previous ?? null,
+  });
+  if (error) throw packageError(error.code);
+  return String(data);
+}
+export async function deletePackage(id: string) {
+  const { error } = await createClient().rpc("delete_work_package", {
+    pkg: id,
+  });
+  if (error) throw packageError(error.code);
 }
 
 export async function addPackageFolder(packageId: string, name: string) {

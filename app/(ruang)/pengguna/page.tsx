@@ -31,6 +31,23 @@ export default function MembersPage() {
       current = false;
     };
   }, [page, version]);
+  async function promote(member: Member) {
+    if (!confirm("Jadikan " + member.email + " sebagai admin?")) return;
+    setBusy(true);
+    try {
+      const { error } = await createClient().rpc("promote_employee", {
+        employee_id: member.id,
+      });
+      setNotice(
+        error
+          ? "Peran gagal diubah. Periksa akses admin dan migrasi database."
+          : "Pegawai menjadi admin.",
+      );
+      reload((v) => v + 1);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function change(member: Member) {
     const enable = member.status !== "active";
     if (
@@ -87,6 +104,15 @@ export default function MembersPage() {
                   {labels[m.status]}
                 </p>
               </div>
+              {m.role === "employee" && m.status === "active" && (
+                <button
+                  disabled={busy}
+                  className="button-secondary"
+                  onClick={() => promote(m)}
+                >
+                  Jadikan admin
+                </button>
+              )}
               {m.role === "employee" && (
                 <button
                   disabled={busy}

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { formatStep } from "@/lib/letters";
 import { useEffect, useState } from "react";
 import {
+  deletePackage,
+  type PackageRecord,
   listPackages,
   packageDetailUrl,
   packageListUrl,
@@ -11,7 +13,34 @@ import {
 } from "@/lib/packages";
 import { PackageCreate } from "@/components/package-create";
 
+import { useWorkspaceAdmin } from "./workspace";
+import { useDataRevision, notifyDataChange } from "./use-data-revision";
+
 export function PackageList({ filters }: { filters: PackageFilters }) {
+  const admin = useWorkspaceAdmin();
+  const revision = useDataRevision();
+  const [editing, edit] = useState<PackageRecord>();
+  const [notice, setNotice] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  async function remove(row: PackageRecord) {
+    if (
+      !confirm(
+        `Hapus paket ${row.code} ? ${row.name} dari ketiga tahap beserta folder kosong dan penugasannya?`,
+      )
+    )
+      return;
+    setDeleting(true);
+    try {
+      await deletePackage(row.id);
+      edit(undefined);
+      setNotice("Paket dihapus.");
+      notifyDataChange();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Paket gagal dihapus.");
+    } finally {
+      setDeleting(false);
+    }
+  }
   const { stage, budget, query, status, year, page } = filters;
   const [result, setResult] =
     useState<Awaited<ReturnType<typeof listPackages>>>();
@@ -21,7 +50,10 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
     let active = true;
     listPackages(filters)
       .then((data) => {
-        if (active) setResult(data);
+        if (active) {
+          setResult(data);
+          setFailed(false);
+        }
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -29,7 +61,7 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
     return () => {
       active = false;
     };
-  }, [filters, attempt]);
+  }, [filters, attempt, revision]);
   function pageUrl(target: number) {
     const params = new URLSearchParams({ tahap: stage, hal: String(target) });
     if (budget) params.set("anggaran", budget);
@@ -58,7 +90,25 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
           ))}
         </nav>
       )}
-      {stage === "Perencanaan" && <PackageCreate />}
+      {editing && admin ? (
+        <div>
+          <button className="action-link" onClick={() => edit(undefined)}>
+            Batal edit
+          </button>
+          <PackageCreate
+            key={editing.id}
+            existing={editing}
+            onSaved={() => {
+              edit(undefined);
+              setNotice("Paket diperbarui.");
+              notifyDataChange();
+            }}
+          />
+        </div>
+      ) : (
+        stage === "Perencanaan" && <PackageCreate />
+      )}
+      <p role="status">{notice}</p>
       <form action="/paket" className="mb-4 flex flex-wrap items-end gap-3">
         <input type="hidden" name="tahap" value={stage} />
         {budget && <input type="hidden" name="anggaran" value={budget} />}
@@ -161,6 +211,7 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                     : budget === "APBD-P"
                       ? ["Keterangan"]
                       : []),
+                  ...(admin ? ["Tindakan"] : []),
                 ].map((t) => (
                   <th key={t} scope="col" className="p-3">
                     {t}
@@ -216,6 +267,28 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                   )}
                   {budget === "APBD-P" && (
                     <td className="p-3">{row.change_kind ?? "Belum diisi"}</td>
+                  )}
+                  {admin && (
+                    <td className="p-3">
+                      <div className="flex gap-3">
+                        <button
+                          className="action-link"
+                          onClick={() => {
+                            edit(row);
+                            window.scrollTo(0, 0);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          disabled={deleting}
+                          className="text-error"
+                          onClick={() => remove(row)}
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </td>
                   )}
                 </tr>
               ))}

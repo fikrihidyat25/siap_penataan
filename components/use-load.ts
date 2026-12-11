@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 // Callers memoize the loader to tie each result to its inputs.
-export function useLoad<T>(load: () => Promise<T>) {
+export function useLoad<T>(load: () => Promise<T>, externalRevision = 0) {
   const [revision, refresh] = useState(0);
   const [result, setResult] = useState<{
     load: typeof load;
@@ -26,7 +26,7 @@ export function useLoad<T>(load: () => Promise<T>) {
     return () => {
       active = false;
     };
-  }, [load, revision]);
+  }, [load, revision, externalRevision]);
   const current =
     result?.load === load && result.revision === revision ? result : undefined;
   return {

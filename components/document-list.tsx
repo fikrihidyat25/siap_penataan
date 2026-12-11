@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { notifyDataChange, useDataRevision } from "./use-data-revision";
 import Link from "next/link";
 import { DocumentTable } from "@/components/document-table";
 import { DocumentUpload } from "@/components/document-upload";
@@ -31,6 +32,7 @@ export function DocumentList({
   openUpload = false,
   folderId,
 }: Props) {
+  const sharedRevision = useDataRevision();
   const user = useWorkspaceUser();
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -42,6 +44,7 @@ export function DocumentList({
     query,
     page,
     revision,
+    sharedRevision,
     folderId,
   ]);
   const refresh = () => setRevision((value) => value + 1);
@@ -74,7 +77,7 @@ export function DocumentList({
           initiallyOpen={openUpload}
           onUploaded={() => {
             setPage(0);
-            refresh();
+            notifyDataChange();
           }}
         />
       )}
@@ -105,7 +108,7 @@ export function DocumentList({
           currentUserId={user.id}
           onChanged={(message) => {
             setNotice(message ?? "");
-            refresh();
+            notifyDataChange();
           }}
         />
       )}

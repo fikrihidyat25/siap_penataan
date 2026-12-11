@@ -56,3 +56,9 @@ npm test
 4. Keep permissions limited to the workspace and approve risky commands individually. Do not supply live credentials or real agency files for testing.
 
 `AGENTS.md` is automatically discovered by Codex in its working directory hierarchy; other documents are referenced by it. Use Git review, tests and human approval at each phase.
+
+## Pengelolaan paket dan admin
+
+Setelah migrasi sebelumnya, jalankan [migrasi pengelolaan paket](supabase/migrations/20261211000000_package_management.sql). Admin dan pegawai aktif dapat membuat paket di Perencanaan. Admin dapat mengedit atau menghapus paket melalui kolom Tindakan di ketiga tahap. Penghapusan berlaku untuk satu paket beserta folder kosong dan penugasannya. Dokumen aktif, arsip, dan surat terkait mencegah penghapusan paket.
+
+Di menu Pengguna, admin aktif dapat memilih **Jadikan admin** pada pegawai aktif. Pendaftaran mandiri selalu menghasilkan akun pegawai.
