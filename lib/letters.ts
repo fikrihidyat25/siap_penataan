@@ -23,6 +23,8 @@ export const stamp = (time: string) =>
     timeZone: "Asia/Jakarta",
   }).format(new Date(time)) + " WIB";
 export interface Letter {
+  source_path?: string | null;
+  source_name?: string | null;
   final_record: {
     package_code: string;
     package_name: string;

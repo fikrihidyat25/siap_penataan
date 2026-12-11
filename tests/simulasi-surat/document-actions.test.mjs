@@ -105,8 +105,11 @@ test("Edit dan hapus satu dokumen dengan peran, lampiran, dan Storage terisolasi
       },
     ],
   );
+  await db.exec("reset role");
+  await query("insert into storage.objects values('letter-originals',$1)",[owner+"/test.pdf"]);
+  await signIn(owner);
   const [{ id: letter }] = await query(
-    "select public.save_letter(null,$1,0,'Surat umum','01','Pengajuan','PPK','Isi',array[$2::uuid]) as id",
+    "select public.save_uploaded_letter(null,$1,0,'Surat umum','01','Pengajuan','PPK',array[$2::uuid],auth.uid()::text||'/test.pdf','test.pdf') as id",
     [pkg, attached],
   );
   await assert.rejects(remove(attached), { code: "23503" });
@@ -117,7 +120,7 @@ test("Edit dan hapus satu dokumen dengan peran, lampiran, dan Storage terisolasi
   );
   await signIn(owner);
   await query(
-    "select public.save_letter($1,$2,0,'Surat umum','01','Pengajuan','PPK','Isi',array[]::uuid[])",
+    "select public.save_uploaded_letter($1,$2,0,'Surat umum','01','Pengajuan','PPK',array[]::uuid[],auth.uid()::text||'/test.pdf','test.pdf')",
     [letter, pkg],
   );
   await assert.rejects(remove(attached), { code: "23503" });
@@ -155,7 +158,7 @@ test("Edit dan hapus satu dokumen dengan peran, lampiran, dan Storage terisolasi
   assert.deepEqual(await query("select id from public.documents"), [
     { id: attached },
   ]);
-  assert.deepEqual(await query("select name from storage.objects"), [
+  assert.deepEqual(await query("select name from storage.objects where bucket_id='documents'"), [
     { name: owner + "/" + attached },
   ]);
   await db.exec("reset role");

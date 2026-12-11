@@ -98,9 +98,31 @@ export function LetterDetail({ id }: { id: string }) {
           <Link className="action-link" href={"/paket/" + pkg.id}>
             {pkg.code} · {pkg.name}
           </Link>
-          <p className="whitespace-pre-wrap break-words border-t border-line pt-4">
-            {l.body}
-          </p>
+          {l.source_path && (
+            <button
+              disabled={busy}
+              className="action-link block"
+              onClick={() =>
+                run(async () => {
+                  const { data, error } = await createClient()
+                    .storage.from("letter-originals")
+                    .createSignedUrl(l.source_path!, 60, {
+                      download: l.source_name || "surat.pdf",
+                    });
+                  if (error || !data)
+                    throw new Error("Surat asli gagal diunduh.");
+                  window.location.assign(data.signedUrl);
+                })
+              }
+            >
+              Unduh surat asli ? {l.source_name}
+            </button>
+          )}
+          {l.body && (
+            <p className="whitespace-pre-wrap break-words border-t border-line pt-4">
+              {l.body}
+            </p>
+          )}
           {docs.map((doc) => (
             <button
               key={doc.id}
@@ -185,7 +207,7 @@ export function LetterDetail({ id }: { id: string }) {
                 ? "Selesai"
                 : i === l.step
                   ? i === 0
-                    ? "Penyusunan"
+                    ? "Pengajuan"
                     : "Menunggu tindakan"
                   : "Belum dimulai"}
             </p>

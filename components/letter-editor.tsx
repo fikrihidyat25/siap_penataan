@@ -10,13 +10,6 @@ import {
 } from "@/lib/letters";
 import { useLoad } from "./use-load";
 
-const outlines: Record<string, string> = {
-  "Surat umum": "",
-  "Laporan progres":
-    "Pekerjaan yang telah dilaksanakan\n\nProgres pekerjaan\n\nKendala dan tindak lanjut\n",
-  "Pengajuan pencairan":
-    "Dasar pengajuan\n\nRincian pencairan\n\nDokumen pendukung\n",
-};
 export function LetterEditor({
   initial,
   initialPackage = "",
@@ -29,7 +22,11 @@ export function LetterEditor({
   const router = useRouter();
   const [pkg, setPkg] = useState(initial?.package_id ?? initialPackage);
   const [kind, setKind] = useState(initial?.template ?? templates[0]);
-  const [body, setBody] = useState(initial?.body ?? "");
+  const [uploaded, setUploaded] = useState(
+    initial?.source_path && initial.source_name
+      ? { path: initial.source_path, name: initial.source_name }
+      : null,
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const packages = useLoad(
@@ -54,8 +51,44 @@ export function LetterEditor({
     setBusy(true);
     setMessage("");
     try {
+      const file = form.get("original");
+      let source = uploaded;
+      if (file instanceof File && file.size && !source) {
+        if (
+          file.size > 10 * 1024 * 1024 ||
+          !file.name.toLowerCase().endsWith(".pdf") ||
+          (await file.slice(0, 5).text()) !== "%PDF-"
+        )
+          throw new Error("Pilih PDF surat maksimal 10 MB.");
+        const { PDFDocument } = await import("pdf-lib");
+        try {
+          const original = await PDFDocument.load(await file.arrayBuffer());
+          if (!original.getPageCount()) throw new Error();
+        } catch {
+          throw new Error("PDF tidak dapat dibaca. Unggah PDF tanpa sandi.");
+        }
+        const db = createClient();
+        const {
+          data: { user },
+        } = await db.auth.getUser();
+        if (!user) throw new Error("Masuk kembali untuk mengunggah surat.");
+        const path = user.id + "/" + crypto.randomUUID() + ".pdf";
+        const { error } = await db.storage
+          .from("letter-originals")
+          .upload(path, file, {
+            contentType: "application/pdf",
+            upsert: false,
+          });
+        if (error)
+          throw new Error(
+            "Unggah gagal. Periksa koneksi dan migrasi penyimpanan surat.",
+          );
+        source = { path, name: file.name };
+        setUploaded(source);
+      }
+      if (!source) throw new Error("Pilih berkas PDF surat.");
       const id = requireData(
-        await createClient().rpc("save_letter", {
+        await createClient().rpc("save_uploaded_letter", {
           letter: initial?.id ?? null,
           pkg,
           expected: initial?.version ?? 0,
@@ -63,7 +96,8 @@ export function LetterEditor({
           num: form.get("number"),
           title: form.get("subject"),
           destination: form.get("recipient"),
-          content: body,
+          original_path: source.path,
+          original_name: source.name,
           files: form.getAll("attachment"),
         }),
       );
@@ -100,16 +134,11 @@ export function LetterEditor({
         </select>
       </label>
       <label className="label">
-        Template surat
+        Jenis surat
         <select
           className="input mt-1 block w-full"
           value={kind}
-          onChange={(e) => {
-            const next = e.target.value;
-            if (!body.trim() || body === outlines[kind])
-              setBody(outlines[next]);
-            setKind(next);
-          }}
+          onChange={(e) => setKind(e.target.value)}
         >
           {templates.map((t) => (
             <option key={t}>{t}</option>
@@ -121,6 +150,7 @@ export function LetterEditor({
         <input
           className="input mt-1 block w-full"
           name="number"
+          required
           maxLength={100}
           defaultValue={initial?.number}
         />
@@ -146,13 +176,22 @@ export function LetterEditor({
         />
       </label>
       <label className="label sm:col-span-2">
-        Isi surat
-        <textarea
-          rows={9}
+        Berkas surat (PDF, maksimal 10 MB)
+        {uploaded && (
+          <span className="block text-sm">
+            Berkas tersimpan ? {uploaded.name}
+          </span>
+        )}
+        <input
+          type="file"
+          name="original"
+          accept=".pdf,application/pdf"
           className="input mt-1 block w-full"
-          value={body}
-          maxLength={20000}
-          onChange={(e) => setBody(e.target.value)}
+          required={!uploaded}
+          disabled={busy}
+          onChange={(e) => {
+            if (e.target.files?.length) setUploaded(null);
+          }}
         />
       </label>
       <fieldset key={pkg} className="sm:col-span-2">

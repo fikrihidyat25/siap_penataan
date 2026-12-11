@@ -152,16 +152,20 @@ try {
     .getByRole("navigation", { name: "Breadcrumb" })
     .locator(`a[href="/paket/${pkg.id}"]`)
     .click();
-  await author.getByRole("link", { name: "Buat surat terkait" }).click();
-  await author.getByLabel("Template surat").selectOption("Pengajuan pencairan");
+  await author.getByRole("link", { name: "Unggah surat terkait" }).click();
+  await author.getByLabel("Jenis surat").selectOption("Pengajuan pencairan");
   await author.getByLabel("Nomor surat").fill(number);
   await author.getByLabel("Tujuan").fill("PPK paket uji");
   await author.getByLabel("Perihal").fill(title);
   await author
-    .getByLabel("Isi surat")
-    .fill("Simulasi internal pengajuan pencairan dengan lampiran RAB.");
+    .locator('input[name="original"]')
+    .setInputFiles({
+      name: "pengajuan.pdf",
+      mimeType: "application/pdf",
+      buffer: bytes,
+    });
   await author.getByRole("checkbox", { name: new RegExp(attachment) }).check();
-  await clickRpc(author, "Simpan draf", "save_letter");
+  await clickRpc(author, "Simpan draf", "save_uploaded_letter");
   await author.waitForURL(/\/surat\/[\da-f-]{36}$/);
   const detail = author.url();
   await clickRpc(author, "Ajukan surat", "act_on_letter");
@@ -177,9 +181,20 @@ try {
   await author.getByRole("button", { name: "Edit draf" }).click();
   const revisedBody =
     "RAB simulasi sudah diperiksa. Surat uji ini telah direvisi.";
-  await author.getByLabel("Isi surat").fill(revisedBody);
-  await clickRpc(author, "Simpan draf", "save_letter");
-  await author.getByRole("article").getByText(revisedBody).waitFor();
+  const revised = new jsPDF();
+  revised.text(revisedBody, 20, 20);
+  await author
+    .locator('input[name="original"]')
+    .setInputFiles({
+      name: "revisi.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(revised.output("arraybuffer")),
+    });
+  await clickRpc(author, "Simpan draf", "save_uploaded_letter");
+  await author
+    .getByRole("article")
+    .getByText("Unduh surat asli ? revisi.pdf")
+    .waitFor();
   for (const [index, action] of [
     "Ajukan surat",
     "Teruskan pemeriksaan",

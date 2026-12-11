@@ -32,11 +32,11 @@ Dokumen yang dipakai dalam surat atau riwayat pengajuan dilindungi dari penghapu
 Pada proyek Supabase pengembangan yang sudah memiliki migrasi paket, terapkan `20261209020000_letter_drafts.sql` lalu `20261209030000_letter_workflow.sql` dari `supabase/migrations` satu kali sesuai urutan. Migrasi kedua membutuhkan tabel draf dari migrasi pertama. Jalankan ulang aplikasi dengan dependensi dari `npm ci`.
 
 1. Sebagai admin, buka detail paket lalu **Atur petugas surat untuk paket ini**. Untuk uji enam tahap, gunakan enam akun aktif dan tetapkan satu peran per akun.
-2. Sebagai Penyedia Jasa, pilih **Buat surat terkait**, pilih template, isi nomor, tujuan, perihal dan isi. Lampiran diambil dari dokumen bersama yang aktif dalam folder paket. Simpan lalu ajukan.
+2. Sebagai Penyedia Jasa, pilih **Unggah surat terkait**, pilih jenis surat, isi nomor, tujuan dan perihal, lalu unggah PDF surat yang sudah jadi (maksimal 10 MB). Lampiran diambil dari dokumen bersama yang aktif dalam folder paket. Simpan lalu ajukan.
 3. Petugas berikutnya membuka **Surat menunggu tindakan Anda** di Beranda. Revisi memerlukan catatan, kembali ke penyusun dan melalui seluruh tahap lagi. PPTK dan PPK mencatat persetujuan internal melalui akun yang ditugaskan.
 4. PPK menyelesaikan surat. Dari **Arsip → Surat final**, pihak yang memiliki akses dapat mengunduh PDF berisi QR. QR membuka verifikasi terbatas untuk akun aktif. Gunakan alamat aplikasi yang juga dapat diakses perangkat pemindai. QR PDF dari localhost mengarah ke localhost.
 
-Template adalah format kerja awal. Penomoran diisi manual. Lampiran pencairan mengikuti pilihan petugas sampai daftar dokumen wajib dari instansi tersedia.
+Terapkan [migrasi unggah surat](supabase/migrations/20261211010000_uploaded_letters.sql) setelah migrasi sebelumnya. PDF final memuat halaman surat asli dan lembar persetujuan ber-QR. Penomoran diisi manual. Lampiran pencairan mengikuti pilihan petugas sampai daftar dokumen wajib dari instansi tersedia.
 
 ## Memeriksa build produksi
 

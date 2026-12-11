@@ -34,6 +34,8 @@ for (const name of (await readdir(migrations))
     await tx.query("insert into demo_migrations values ($1)", [name]);
   });
 }
+// This isolated training fixture exercises the historical text-letter workflow.
+await db.exec("grant execute on function public.save_letter(uuid,uuid,integer,text,text,text,text,text,uuid[]) to authenticated");
 const uid = (duty) =>
   "ac000000-0000-4000-8000-" + String(duty).padStart(12, "0");
 const pkg = uid(20);

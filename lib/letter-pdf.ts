@@ -46,7 +46,10 @@ export async function downloadLetter(
   paragraph("Bidang Penataan | Kota Tangerang Selatan");
   pdf.line(22, y, 188, y);
   y += 10;
-  paragraph(final.template, 14);
+  paragraph(
+    letter.source_path ? "Lembar persetujuan surat" : final.template,
+    14,
+  );
   paragraph("Nomor: " + final.number);
   paragraph("Perihal: " + final.subject);
   paragraph("Kepada: " + final.recipient);
@@ -75,5 +78,31 @@ export async function downloadLetter(
   pdf.addImage(image, "PNG", 22, y, 34, 34);
   y += 39;
   paragraph("Pindai untuk memeriksa surat final di SIAP Penataan.", 9);
+  if (letter.source_path) {
+    const { createClient } = await import("@/lib/supabase/browser");
+    const { data, error } = await createClient()
+      .storage.from("letter-originals")
+      .download(letter.source_path);
+    if (error || !data)
+      throw new Error("Berkas asli gagal dimuat. Coba unduh kembali.");
+    const { PDFDocument } = await import("pdf-lib");
+    const original = await PDFDocument.load(await data.arrayBuffer());
+    const receipt = await PDFDocument.load(pdf.output("arraybuffer"));
+    for (const page of await original.copyPages(
+      receipt,
+      receipt.getPageIndices(),
+    ))
+      original.addPage(page);
+    const bytes = await original.save({ useObjectStreams: false });
+    const url = URL.createObjectURL(
+      new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Final-" + (letter.source_name || "surat.pdf");
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
   pdf.save("Surat-" + letter.number.replace(/[^\w.-]/g, "-") + ".pdf");
 }

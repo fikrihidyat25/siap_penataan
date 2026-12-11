@@ -103,7 +103,7 @@ function Picker({ pkg, onLinked }: { pkg: string; onLinked: () => void }) {
         </p>
       )}
       <Link className="action-link" href={"/surat/baru?paket=" + pkg}>
-        Buat surat untuk paket ini
+        Unggah surat untuk paket ini
       </Link>
       <p role="status">{notice}</p>
     </form>

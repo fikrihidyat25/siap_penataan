@@ -7,7 +7,7 @@ export default async function Letters({ searchParams }: PageProps<"/surat">) {
       <div className="page-heading">
         <h1>Surat</h1>
         <Link className="button-primary" href="/surat/baru">
-          Buat surat
+          Unggah surat
         </Link>
       </div>
       <nav aria-label="Daftar surat" className="mb-5 flex flex-wrap gap-2">

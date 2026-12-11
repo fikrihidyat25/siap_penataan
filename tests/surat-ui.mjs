@@ -1,3 +1,5 @@
+import { jsPDF } from "jspdf";
+import { PDFDocument } from "pdf-lib";
 // UI test on a local production build with isolated Auth and REST responses.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -48,6 +50,11 @@ const doc = {
   size_bytes: 1024,
   status: "active",
 };
+const original = new jsPDF();
+original.text("Surat asli uji", 20, 20);
+original.addPage();
+original.text("Halaman kedua", 20, 20);
+const bytes = Buffer.from(original.output("arraybuffer"));
 let letter;
 const history = [];
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -98,6 +105,16 @@ try {
       });
     }
     if (url.pathname === "/auth/v1/user") return send(user);
+    if (url.pathname.includes("/letter-originals/")) {
+      if (req.method() === "POST")
+        return send({ Key: "letter-originals/test" });
+      return route.fulfill({
+        status: 200,
+        headers,
+        contentType: "application/pdf",
+        body: bytes,
+      });
+    }
     const resource = url.pathname.split("/").at(-1);
     if (
       ["documents", "letter_inbox", "work_activity", "letter_drafts"].includes(
@@ -144,7 +161,7 @@ try {
         return send([]);
       case "work_activity":
         return send([]);
-      case "save_letter": {
+      case "save_uploaded_letter": {
         const args = req.postDataJSON();
         assert.deepEqual(args.files, [doc.id]);
         letter = {
@@ -154,7 +171,9 @@ try {
           subject: args.title,
           recipient: args.destination,
           number: args.num,
-          body: args.content,
+          body: "",
+          source_name: args.original_name,
+          source_path: args.original_path,
           template: args.kind,
           step: 0,
           version: 0,
@@ -249,15 +268,19 @@ try {
   await page
     .getByText("Belum ada surat yang dapat ditampilkan.", { exact: true })
     .waitFor();
-  await page.getByRole("link", { name: "Buat surat" }).click();
+  await page.getByRole("link", { name: "Unggah surat" }).click();
   await page.getByLabel("Paket pekerjaan").selectOption(pkg.id);
-  await page.getByLabel("Template surat").selectOption("Pengajuan pencairan");
+  await page.getByLabel("Jenis surat").selectOption("Pengajuan pencairan");
   await page.getByLabel("Tujuan").fill("PPK");
   await page.getByLabel("Nomor surat").fill("UJI/01");
   await page.getByLabel("Perihal").fill("Pengajuan pencairan pekerjaan");
   await page
-    .getByLabel("Isi surat")
-    .fill("Permohonan pencairan untuk pekerjaan yang telah diperiksa.");
+    .locator('input[name="original"]')
+    .setInputFiles({
+      name: "surat-uji.pdf",
+      mimeType: "application/pdf",
+      buffer: bytes,
+    });
   await page.getByRole("checkbox", { name: /RAB uji/ }).check();
   await page.getByRole("button", { name: "Simpan draf" }).click();
   for (const [index, action] of [
@@ -306,12 +329,9 @@ try {
   ]);
   if (process.env.QA_PDF_OUTPUT)
     await download.saveAs(process.env.QA_PDF_OUTPUT);
-  assert.equal(download.suggestedFilename(), "Surat-UJI-01.pdf");
-  const pdf = (await readFile(await download.path())).toString("latin1");
-  assert.ok(pdf.startsWith("%PDF-"));
-  assert.ok(pdf.includes("/Subtype /Image"));
-  assert.ok(pdf.includes("peran5@example.invalid"));
-  assert.ok(pdf.includes("peran6@example.invalid"));
+  assert.equal(download.suggestedFilename(), "Final-surat-uji.pdf");
+  const output = await PDFDocument.load(await readFile(await download.path()));
+  assert.equal(output.getPageCount(), 3);
   await page.getByRole("link", { name: "Verifikasi surat" }).click();
   await page.getByText("Persetujuan internal tercatat").waitFor();
   assert.deepEqual(errors, []);

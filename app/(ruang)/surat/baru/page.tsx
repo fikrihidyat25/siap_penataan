@@ -6,7 +6,7 @@ export default async function NewLetter({
   return (
     <>
       <div className="page-heading">
-        <h1>Buat surat</h1>
+        <h1>Unggah surat</h1>
       </div>
       <LetterEditor initialPackage={typeof paket === "string" ? paket : ""} />
     </>

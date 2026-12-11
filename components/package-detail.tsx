@@ -78,7 +78,7 @@ export function PackageDetail({
             Unggah berkas
           </button>
           <Link className="button-secondary" href={"/surat/baru?paket=" + id}>
-            Buat surat terkait
+            Unggah surat terkait
           </Link>
         </div>
       </div>
