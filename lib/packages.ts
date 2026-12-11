@@ -124,7 +124,19 @@ export async function getPackage(id: string) {
   return data as unknown as
     (PackageRecord & { document_folders: Folder[] }) | null;
 }
-function packageError(code: string) {
+function packageError(code: string, message = "") {
+  if (code === "23514") {
+    if (/work_packages_check1?"/.test(message))
+      return new Error(
+        "Aturan anggaran lama masih aktif. Minta admin menerapkan migrasi perbaikan anggaran paket.",
+      );
+    if (message.includes("work_packages_fiscal_year_check"))
+      return new Error("Isi tahun anggaran dengan empat digit.");
+    if (message.includes("work_packages_change_kind_check"))
+      return new Error(
+        "Keterangan Paket baru atau Perubahan hanya berlaku untuk APBD-P. Jika pilihan sudah sesuai, periksa migrasi anggaran paket.",
+      );
+  }
   const messages: Record<string, string> = {
     PGRST202: "Migrasi pengelolaan paket belum diterapkan di Supabase.",
     "23514":
@@ -156,14 +168,14 @@ export async function savePackage(
     details: input,
     previous: previous ?? null,
   });
-  if (error) throw packageError(error.code);
+  if (error) throw packageError(error.code, error.message);
   return String(data);
 }
 export async function deletePackage(id: string) {
   const { error } = await createClient().rpc("delete_work_package", {
     pkg: id,
   });
-  if (error) throw packageError(error.code);
+  if (error) throw packageError(error.code, error.message);
 }
 
 export async function addPackageFolder(packageId: string, name: string) {

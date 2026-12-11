@@ -300,13 +300,15 @@ export function Workspace({ children }: { children: React.ReactNode }) {
     ].find((link) => link.href === path)?.label ??
     (path === "/paket"
       ? "Paket pekerjaan"
-      : path.startsWith("/paket/")
-        ? "Detail paket"
-        : path.startsWith("/surat/")
-          ? "Surat"
-          : path.startsWith("/verifikasi/")
-            ? "Verifikasi surat"
-            : "");
+      : path === "/paket/baru"
+        ? "Buat paket pekerjaan"
+        : path.startsWith("/paket/")
+          ? "Detail paket"
+          : path.startsWith("/surat/")
+            ? "Surat"
+            : path.startsWith("/verifikasi/")
+              ? "Verifikasi surat"
+              : "");
   const brand = (
     <span className="text-xl font-semibold tracking-tight">
       SIAP <span className="font-normal">Penataan</span>
