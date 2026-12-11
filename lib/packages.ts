@@ -45,7 +45,6 @@ export interface PackageFilters {
   year: number | null;
   status: string;
   page: number;
-  completeness: string;
 }
 export const packagePageSize = 15;
 const fields =
@@ -57,10 +56,9 @@ export async function listPackages(filters: PackageFilters) {
   const start = (filters.page - 1) * packagePageSize;
   let request = createClient()
     .from("package_summary")
-    .select(
-      `${fields},file_count,letter_count,filled,folder_names,change_kind,disbursement_step`,
-      { count: "exact" },
-    )
+    .select(`${fields},file_count,letter_count,change_kind,disbursement_step`, {
+      count: "exact",
+    })
     .order("created_at", { ascending: false })
     .order("id");
   if (filters.budget === "APBD")
@@ -68,8 +66,6 @@ export async function listPackages(filters: PackageFilters) {
   else if (filters.budget === "APBD-P")
     request = request.eq("budget_source", "APBD-P");
   if (filters.year) request = request.eq("fiscal_year", filters.year);
-  if (filters.completeness === "penuh") request = request.eq("filled", 7);
-  if (filters.completeness === "sebagian") request = request.lt("filled", 7);
   if (filters.query)
     request = request.ilike(
       "search_text",
@@ -85,8 +81,6 @@ export async function listPackages(filters: PackageFilters) {
     file_count: number;
     disbursement_step: number | null;
     letter_count: number;
-    filled: number;
-    folder_names: string[];
   })[];
   return { rows, count: count ?? 0 };
 }

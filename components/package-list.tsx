@@ -1,7 +1,8 @@
 "use client";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatStep } from "@/lib/letters";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   deletePackage,
   type PackageRecord,
@@ -17,6 +18,31 @@ import { useWorkspaceAdmin } from "./workspace";
 import { useDataRevision, notifyDataChange } from "./use-data-revision";
 
 export function PackageList({ filters }: { filters: PackageFilters }) {
+  const router = useRouter();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const filterForm = useRef<HTMLFormElement>(null);
+  function syncFilterInputs(params: URLSearchParams) {
+    for (const key of ["q", "tahun", "status"]) {
+      const input = filterForm.current?.elements.namedItem(key);
+      if (input instanceof HTMLInputElement)
+        input.value = params.get(key) ?? "";
+    }
+  }
+  useEffect(() => {
+    function restore() {
+      if (timer.current) clearTimeout(timer.current);
+      syncFilterInputs(new URLSearchParams(window.location.search));
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
   const admin = useWorkspaceAdmin();
   const revision = useDataRevision();
   const [editing, edit] = useState<PackageRecord>();
@@ -68,7 +94,6 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
     if (query) params.set("q", query);
     if (year) params.set("tahun", String(year));
     if (status) params.set("status", status);
-    if (filters.completeness) params.set("folder", filters.completeness);
     return "/paket?" + params;
   }
   return (
@@ -106,10 +131,31 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
           />
         </div>
       ) : (
-        stage === "Perencanaan" && <PackageCreate />
+        stage === "Perencanaan" && (
+          <Link className="button-primary mb-5" href="/paket/baru">
+            Buat paket pekerjaan
+          </Link>
+        )
       )}
       <p role="status">{notice}</p>
-      <form action="/paket" className="mb-4 flex flex-wrap items-end gap-3">
+      <form
+        ref={filterForm}
+        action="/paket"
+        onChange={(event) => {
+          if (stage !== "Perencanaan") return;
+          const form = event.currentTarget;
+          if (timer.current) clearTimeout(timer.current);
+          if (!form.checkValidity()) return;
+          const params = new URLSearchParams();
+          for (const [key, value] of new FormData(form))
+            if (String(value).trim()) params.set(key, String(value).trim());
+          timer.current = setTimeout(
+            () => router.replace("/paket?" + params, { scroll: false }),
+            400,
+          );
+        }}
+        className="mb-4 flex flex-wrap items-end gap-3"
+      >
         <input type="hidden" name="tahap" value={stage} />
         {budget && <input type="hidden" name="anggaran" value={budget} />}
         <label className="label grow">
@@ -142,23 +188,15 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
             className="input mt-1 block w-full"
           />
         </label>
-        {stage === "Perencanaan" && (
-          <label className="label">
-            Folder standar terisi
-            <select
-              className="input mt-1 block"
-              name="folder"
-              defaultValue={filters.completeness}
-            >
-              <option value="">Semua paket</option>
-              <option value="penuh">7 dari 7</option>
-              <option value="sebagian">Kurang dari 7</option>
-            </select>
-          </label>
+        {stage !== "Perencanaan" && (
+          <button className="button-secondary">Terapkan filter</button>
         )}
-        <button className="button-secondary">Terapkan filter</button>
-        {(query || year || status || filters.completeness) && (
+        {(query || year || status) && (
           <Link
+            onClick={() => {
+              if (timer.current) clearTimeout(timer.current);
+              syncFilterInputs(new URLSearchParams());
+            }}
             className="action-link py-2"
             href={packageListUrl(stage, budget)}
           >
@@ -196,6 +234,7 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
             <thead className="border-b border-line bg-canvas">
               <tr>
                 {[
+                  ...(stage === "Perencanaan" ? ["No."] : []),
                   "Nama paket",
                   "Kode",
                   "Tahun",
@@ -204,13 +243,9 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                     ? ["Sumber anggaran"]
                     : []),
                   "Dokumen",
-                  "Surat",
+                  ...(stage === "Perencanaan" ? [] : ["Surat"]),
                   ...(stage === "Pencairan" ? ["Pengajuan terakhir"] : []),
-                  ...(stage === "Perencanaan"
-                    ? ["Folder standar terisi"]
-                    : budget === "APBD-P"
-                      ? ["Keterangan"]
-                      : []),
+                  ...(budget === "APBD-P" ? ["Keterangan"] : []),
                   ...(admin ? ["Tindakan"] : []),
                 ].map((t) => (
                   <th key={t} scope="col" className="p-3">
@@ -220,8 +255,13 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
               </tr>
             </thead>
             <tbody>
-              {result.rows.map((row) => (
+              {result.rows.map((row, index) => (
                 <tr className="border-b border-line last:border-0" key={row.id}>
+                  {stage === "Perencanaan" && (
+                    <td className="p-3">
+                      {(page - 1) * packagePageSize + index + 1}
+                    </td>
+                  )}
                   <td className="p-3">
                     <Link
                       className="action-link break-words"
@@ -244,25 +284,14 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
                     </td>
                   )}
                   <td className="p-3">{row.file_count}</td>
-                  <td className="p-3">{row.letter_count}</td>
+                  {stage !== "Perencanaan" && (
+                    <td className="p-3">{row.letter_count}</td>
+                  )}
                   {stage === "Pencairan" && (
                     <td className="p-3">
                       {row.disbursement_step === null
                         ? "Belum ada pengajuan"
                         : formatStep(row.disbursement_step)}
-                    </td>
-                  )}
-                  {stage === "Perencanaan" && (
-                    <td className="p-3">
-                      <details>
-                        <summary className="cursor-pointer">
-                          {row.filled}/7
-                        </summary>
-                        <p>
-                          {row.folder_names.join(", ") ||
-                            "Semua folder standar kosong"}
-                        </p>
-                      </details>
                     </td>
                   )}
                   {budget === "APBD-P" && (

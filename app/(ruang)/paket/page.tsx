@@ -11,7 +11,6 @@ export default async function Packages({ searchParams }: PageProps<"/paket">) {
     budget: null,
   };
   const filters: PackageFilters = {
-    completeness: menu.stage === "Perencanaan" ? field("folder") : "",
     ...menu,
     query: field("q").slice(0, 200),
     status: field("status").slice(0, 100),
@@ -21,5 +20,7 @@ export default async function Packages({ searchParams }: PageProps<"/paket">) {
       Math.min(1000000, Number.parseInt(field("hal"), 10) || 1),
     ),
   };
-  return <PackageList key={JSON.stringify(filters)} filters={filters} />;
+  return (
+    <PackageList key={menu.stage + (menu.budget ?? "")} filters={filters} />
+  );
 }

@@ -19,3 +19,9 @@ Design for busy administrative staff: desktop-first, responsive at tablet/mobile
 
 ## Accessibility
 Target WCAG 2.2 AA. Test contrast, keyboard focus, labels, accessible dialogs, table semantics, form errors and mobile zoom. Review screenshots at 1440, 1024 and 390px (proposed baselines) and real interactions. Never claim visual QA without actual browser evidence.
+
+## Revisi daftar dan formulir
+
+Perencanaan menampilkan nomor urut lintas halaman, identitas paket, jumlah dokumen, serta tindakan sesuai izin. Pencarian nama/kode, tahun, dan status diterapkan saat nilai berubah. Halaman Buat paket hanya menampilkan formulir. Tahun anggaran empat digit mengikuti tahun berjalan dan dapat diganti.
+
+Folder paket menyediakan pemilih berkas langsung. Daftar surat menyediakan aksi Buka untuk menuju detail dan tindakan sesuai tahap. Di Arsip, folder arsip admin, dokumen yang diarsipkan, dan surat final memiliki bagian tersendiri. Tabel Pengguna menampilkan nomor, nama, email, jabatan, peran akses, status dan aksi.

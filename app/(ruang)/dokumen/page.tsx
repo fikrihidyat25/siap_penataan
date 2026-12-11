@@ -12,6 +12,10 @@ export default async function DocumentsPage({
       <div className="page-heading">
         <h1>Dokumen aktif</h1>
       </div>
+      <p className="section-note mb-4">
+        Daftar ini memuat berkas dari folder paket dan unggahan langsung yang
+        dapat Anda akses. Berkas yang diarsipkan tersedia di menu Arsip.
+      </p>
       <DocumentList
         key={JSON.stringify([query, unggah])}
         status="active"

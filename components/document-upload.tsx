@@ -6,11 +6,13 @@ import { uploadDocument, validateFile } from "@/lib/documents";
 export function DocumentUpload({
   userId,
   folderId,
+  archiveFolderId,
   onUploaded,
   initiallyOpen = false,
 }: {
   userId: string;
   folderId?: string;
+  archiveFolderId?: string;
   onUploaded: () => void;
   initiallyOpen?: boolean;
 }) {
@@ -24,6 +26,19 @@ export function DocumentUpload({
     const data = new FormData(form);
     const file = data.get("file");
     if (!(file instanceof File)) return;
+    await save(
+      file,
+      String(data.get("title") ?? ""),
+      String(data.get("description") ?? ""),
+      () => form.reset(),
+    );
+  }
+  async function save(
+    file: File,
+    title: string,
+    description: string,
+    reset: () => void,
+  ) {
     const fileError = validateFile(file);
     if (fileError) {
       setError(fileError);
@@ -34,13 +49,14 @@ export function DocumentUpload({
     setMessage(null);
     try {
       await uploadDocument({
-        title: String(data.get("title") ?? ""),
-        description: String(data.get("description") ?? ""),
+        title,
+        description,
         file,
         userId,
         folderId,
+        archiveFolderId,
       });
-      form.reset();
+      reset();
       setMessage("Dokumen berhasil diunggah.");
       onUploaded();
     } catch (cause) {
@@ -52,6 +68,31 @@ export function DocumentUpload({
     }
   }
 
+  if (folderId || archiveFolderId)
+    return (
+      <div className="mb-4 border border-line bg-surface p-4">
+        <label className="label">
+          Unggah berkas
+          <input
+            disabled={busy}
+            type="file"
+            className="input mt-2 block w-full"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+            onChange={(e) => {
+              const input = e.currentTarget;
+              const file = input.files?.[0];
+              input.value = "";
+              if (file) void save(file, file.name.slice(0, 200), "", () => {});
+            }}
+          />
+        </label>
+        <p className="section-note">
+          Pilih berkas untuk langsung mengunggah. Maksimal 10 MB.
+        </p>
+        <p role="status">{busy ? "Mengunggah..." : message}</p>
+        {error && <p role="alert">{error}</p>}
+      </div>
+    );
   return (
     <details
       open={initiallyOpen}

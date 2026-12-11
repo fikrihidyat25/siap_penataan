@@ -37,7 +37,7 @@ execFileSync(python, ["-c", "import cv2, numpy, pymupdf"]);
 const code = "UJI-QR-" + randomUUID().slice(0, 8);
 const title = "Simulasi pencairan " + code;
 const number = "UJI/" + code;
-const attachment = "RAB " + code;
+const attachment = code + ".pdf";
 const output = path.resolve("out", "qa-surat", code);
 const pdfPath = path.join(output, "surat-final.pdf");
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -129,17 +129,17 @@ try {
   await author.goto(origin + "/paket/" + pkg.id);
   await author.getByRole("link", { name: "RAB", exact: true }).click();
   const folder = author.locator("#dokumen-folder");
-  await folder.locator("summary").click();
+
   const rab = new jsPDF();
   rab.text("RAB sintetis untuk pengujian " + code, 20, 30);
   const bytes = Buffer.from(rab.output("arraybuffer"));
-  await folder.getByLabel("Judul dokumen").fill(attachment);
-  await folder.getByLabel("Berkas", { exact: true }).setInputFiles({
+
+  await folder.getByLabel("Unggah berkas", { exact: true }).setInputFiles({
     name: code + ".pdf",
     mimeType: "application/pdf",
     buffer: bytes,
   });
-  await folder.getByRole("button", { name: "Simpan dokumen" }).click();
+
   const row = folder.getByRole("row").filter({ hasText: attachment });
   await row.waitFor();
   await author.reload();
@@ -157,13 +157,11 @@ try {
   await author.getByLabel("Nomor surat").fill(number);
   await author.getByLabel("Tujuan").fill("PPK paket uji");
   await author.getByLabel("Perihal").fill(title);
-  await author
-    .locator('input[name="original"]')
-    .setInputFiles({
-      name: "pengajuan.pdf",
-      mimeType: "application/pdf",
-      buffer: bytes,
-    });
+  await author.locator('input[name="original"]').setInputFiles({
+    name: "pengajuan.pdf",
+    mimeType: "application/pdf",
+    buffer: bytes,
+  });
   await author.getByRole("checkbox", { name: new RegExp(attachment) }).check();
   await clickRpc(author, "Simpan draf", "save_uploaded_letter");
   await author.waitForURL(/\/surat\/[\da-f-]{36}$/);
@@ -183,13 +181,11 @@ try {
     "RAB simulasi sudah diperiksa. Surat uji ini telah direvisi.";
   const revised = new jsPDF();
   revised.text(revisedBody, 20, 20);
-  await author
-    .locator('input[name="original"]')
-    .setInputFiles({
-      name: "revisi.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from(revised.output("arraybuffer")),
-    });
+  await author.locator('input[name="original"]').setInputFiles({
+    name: "revisi.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(revised.output("arraybuffer")),
+  });
   await clickRpc(author, "Simpan draf", "save_uploaded_letter");
   await author
     .getByRole("article")

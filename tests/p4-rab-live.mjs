@@ -87,6 +87,9 @@ try {
     await form.getByLabel("Status pekerjaan").fill("Uji integrasi");
     step = "menyimpan paket " + code;
     await form.getByRole("button", { name: "Simpan paket" }).click();
+    await page
+      .getByRole("link", { name: "Uji alur RAB " + code, exact: true })
+      .click();
   }
   const folders = page.getByRole("navigation", { name: "Pilih folder" });
   await folders.waitFor();
@@ -119,7 +122,7 @@ try {
       new URL(packageUrl).pathname + "/folder/",
     ),
   );
-  const title = "RAB uji " + code;
+  const title = code + ".pdf";
   const bytes = samplePdf(code);
   await rab
     .getByText("Belum ada dokumen aktif", { exact: true })
@@ -129,21 +132,14 @@ try {
     .getByRole("row")
     .filter({ has: page.getByText(title, { exact: true }) });
   if (!(await row.count())) {
-    step = "mengisi formulir unggah RAB";
-    await rab.locator("summary").filter({ hasText: "Unggah dokumen" }).click();
-    const upload = rab.locator("form").filter({
-      has: page.getByRole("button", { name: "Simpan dokumen", exact: true }),
-    });
-    await upload
-      .getByRole("textbox", { name: "Judul dokumen", exact: true })
-      .fill(title);
-    await upload.getByLabel("Berkas", { exact: true }).setInputFiles({
+    const upload = rab;
+    await upload.getByLabel("Unggah berkas", { exact: true }).setInputFiles({
       name: code + ".pdf",
       mimeType: "application/pdf",
       buffer: bytes,
     });
     step = "menyimpan PDF ke Supabase";
-    await upload.getByRole("button", { name: "Simpan dokumen" }).click();
+
     const success = upload.getByText("Dokumen berhasil diunggah.", {
       exact: true,
     });
@@ -186,7 +182,8 @@ try {
     await page
       .getByRole("searchbox", { name: "Nama atau kode paket" })
       .fill(code);
-    await page.getByRole("button", { name: "Terapkan filter" }).click();
+    if (stage !== "Perencanaan")
+      await page.getByRole("button", { name: "Terapkan filter" }).click();
     await page
       .getByRole("link", { name: "Uji alur RAB " + code, exact: true })
       .click();

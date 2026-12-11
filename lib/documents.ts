@@ -59,6 +59,7 @@ export async function listDocuments(
   page: number,
   pageSize = PAGE_SIZE,
   folderId?: string,
+  archiveFolderId?: string | null,
 ) {
   const supabase = createClient();
   let request = supabase
@@ -69,6 +70,9 @@ export async function listDocuments(
     .order("id", { ascending: false })
     .range(page * pageSize, (page + 1) * pageSize - 1);
 
+  if (archiveFolderId === null) request = request.is("archive_folder_id", null);
+  else if (archiveFolderId)
+    request = request.eq("archive_folder_id", archiveFolderId);
   if (folderId) request = request.eq("folder_id", folderId);
   if (query.trim()) {
     const literal = query.trim().replace(/[\\%_]/g, "\\$&");
@@ -89,6 +93,7 @@ export async function uploadDocument(input: {
   file: File;
   userId: string;
   folderId?: string;
+  archiveFolderId?: string;
 }) {
   const fileError = validateFile(input.file);
   if (fileError) throw new Error(fileError);
@@ -116,6 +121,11 @@ export async function uploadDocument(input: {
     mime_type: input.file.type,
     size_bytes: input.file.size,
     created_by: input.userId,
+    ...(input.archiveFolderId && {
+      archive_folder_id: input.archiveFolderId,
+      status: "archived",
+      archived_at: new Date().toISOString(),
+    }),
     ...(input.folderId && { folder_id: input.folderId }),
   });
   if (insertError) {

@@ -49,6 +49,13 @@ export function LetterList({
               {l.subject}
             </Link>
             <span className="text-sm">{formatStep(l.step)}</span>
+            <Link
+              className="action-link"
+              aria-label={"Buka surat " + l.subject}
+              href={"/surat/" + l.id}
+            >
+              Buka
+            </Link>
           </li>
         ))}
       </ul>

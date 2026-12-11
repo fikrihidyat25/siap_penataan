@@ -5,7 +5,7 @@ import { notifyDataChange, useDataRevision } from "./use-data-revision";
 import Link from "next/link";
 import { DocumentTable } from "@/components/document-table";
 import { DocumentUpload } from "@/components/document-upload";
-import { useWorkspaceUser } from "@/components/workspace";
+import { useWorkspaceUser, useWorkspaceAdmin } from "@/components/workspace";
 import {
   listDocuments,
   PAGE_SIZE,
@@ -18,6 +18,7 @@ type Props = {
   query?: string;
   openUpload?: boolean;
   folderId?: string;
+  archiveFolderId?: string | null;
 };
 type Result = {
   key: string;
@@ -31,8 +32,10 @@ export function DocumentList({
   query = "",
   openUpload = false,
   folderId,
+  archiveFolderId,
 }: Props) {
   const sharedRevision = useDataRevision();
+  const admin = useWorkspaceAdmin();
   const user = useWorkspaceUser();
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -46,12 +49,13 @@ export function DocumentList({
     revision,
     sharedRevision,
     folderId,
+    archiveFolderId,
   ]);
   const refresh = () => setRevision((value) => value + 1);
 
   useEffect(() => {
     let active = true;
-    listDocuments(status, query, page, PAGE_SIZE, folderId)
+    listDocuments(status, query, page, PAGE_SIZE, folderId, archiveFolderId)
       .then(({ documents, count }) => {
         if (!active) return;
         const last = Math.max(0, Math.ceil(count / PAGE_SIZE) - 1);
@@ -64,15 +68,16 @@ export function DocumentList({
     return () => {
       active = false;
     };
-  }, [key, page, query, status, folderId]);
+  }, [key, page, query, status, folderId, archiveFolderId]);
 
   const current = result?.key === key ? result : null;
   const section = status === "archived" ? "/arsip" : "/dokumen";
   return (
     <>
-      {status === "active" && (
+      {(status === "active" || (admin && archiveFolderId)) && (
         <DocumentUpload
           userId={user.id}
+          archiveFolderId={archiveFolderId ?? undefined}
           folderId={folderId}
           initiallyOpen={openUpload}
           onUploaded={() => {

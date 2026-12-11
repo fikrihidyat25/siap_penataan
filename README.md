@@ -62,3 +62,9 @@ npm test
 Setelah migrasi sebelumnya, jalankan [migrasi pengelolaan paket](supabase/migrations/20261211000000_package_management.sql). Admin dan pegawai aktif dapat membuat paket di Perencanaan. Admin dapat mengedit atau menghapus paket melalui kolom Tindakan di ketiga tahap. Penghapusan berlaku untuk satu paket beserta folder kosong dan penugasannya. Dokumen aktif, arsip, dan surat terkait mencegah penghapusan paket.
 
 Di menu Pengguna, admin aktif dapat memilih **Jadikan admin** pada pegawai aktif. Pendaftaran mandiri selalu menghasilkan akun pegawai.
+
+## Revisi Perencanaan, Arsip, dan Pengguna
+
+Terapkan [migrasi folder arsip dan profil pengguna](supabase/migrations/20261211020000_archive_folders_member_profiles.sql) setelah migrasi surat. Formulir paket dibuka terpisah. Tahun awal mengikuti tahun berjalan dan dapat diubah. Setelah disimpan, aplikasi membuka daftar Pelaksanaan sesuai sumber anggaran. Di dalam folder paket atau folder arsip, memilih berkas langsung mengunggahnya dengan nama berkas sebagai judul.
+
+Admin dapat membuat folder di Arsip dan mengunggah berkas langsung ke folder tersebut. Pegawai aktif dapat membaca arsip bersama. Dokumen lama yang diarsipkan dan surat final tetap tersedia di halaman Arsip. Di Pengguna, admin mengisi nama lengkap dan jabatan melalui Edit profil. Nomor urut mengikuti halaman, dan jumlah pengguna menghitung seluruh akun.
