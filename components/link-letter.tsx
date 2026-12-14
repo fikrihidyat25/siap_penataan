@@ -3,7 +3,6 @@ import { useCallback, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { requireData } from "@/lib/letters";
 import { useLoad } from "./use-load";
-import { useWorkspaceUser } from "./workspace";
 import Link from "next/link";
 export function LinkLetter({
   pkg,
@@ -25,7 +24,6 @@ export function LinkLetter({
   );
 }
 function Picker({ pkg, onLinked }: { pkg: string; onLinked: () => void }) {
-  const user = useWorkspaceUser();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const { data, error, reload } = useLoad(
@@ -35,7 +33,6 @@ function Picker({ pkg, onLinked }: { pkg: string; onLinked: () => void }) {
           await createClient()
             .from("letter_drafts")
             .select("id,version,subject,letter_events!left(id)")
-            .eq("created_by", user.id)
             .eq("step", 0)
             .neq("package_id", pkg)
             .eq("attachments", "{}")
@@ -43,7 +40,7 @@ function Picker({ pkg, onLinked }: { pkg: string; onLinked: () => void }) {
             .order("created_at", { ascending: false })
             .limit(1000),
         ),
-      [pkg, user.id],
+      [pkg],
     ),
   );
   return (

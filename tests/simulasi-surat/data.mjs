@@ -35,9 +35,15 @@ for (const name of (await readdir(migrations))
   });
 }
 // This isolated training fixture exercises the historical text-letter workflow.
-await db.exec("grant execute on function public.save_letter(uuid,uuid,integer,text,text,text,text,text,uuid[]) to authenticated");
+await db.exec(
+  "grant execute on function public.save_letter(uuid,uuid,integer,text,text,text,text,text,uuid[]) to authenticated",
+);
 const uid = (duty) =>
   "ac000000-0000-4000-8000-" + String(duty).padStart(12, "0");
+await db.query(
+  "update public.memberships set role='admin' where id=$1 and role='employee'",
+  [uid(1)],
+);
 const pkg = uid(20);
 const attachment = uid(21);
 const emails = [
@@ -106,7 +112,7 @@ if (
       ]);
       await tx.query(
         "update public.memberships set status='active',role=$2 where id=$1",
-        [uid(i), i === 7 ? "admin" : "employee"],
+        [uid(i), i === 7 || i === 1 ? "admin" : "employee"],
       );
     }
     await tx.query(

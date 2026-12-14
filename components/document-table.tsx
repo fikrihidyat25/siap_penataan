@@ -123,7 +123,9 @@ export function DocumentTable({
           {filtered
             ? "Coba kata lain atau hapus pencarian."
             : status === "active"
-              ? "Gunakan Unggah dokumen untuk menambahkan berkas pertama."
+              ? isAdmin
+                ? "Gunakan Unggah dokumen untuk menambahkan berkas pertama."
+                : "Dokumen akan tampil setelah diunggah oleh admin."
               : "Dokumen yang diarsipkan akan muncul di sini."}
         </p>
       </div>
@@ -243,6 +245,7 @@ export function DocumentTable({
                     </button>
                   )}
                   {!document.delete_pending &&
+                    isAdmin &&
                     !document.is_shared &&
                     document.created_by === currentUserId && (
                       <button
@@ -254,8 +257,8 @@ export function DocumentTable({
                       </button>
                     )}
                   {!document.delete_pending &&
-                    status === "active" &&
-                    document.created_by === currentUserId && (
+                    isAdmin &&
+                    status === "active" && (
                       <button
                         className="py-1 font-medium hover:underline disabled:opacity-50"
                         disabled={busyId === document.id}
@@ -264,9 +267,7 @@ export function DocumentTable({
                         Arsipkan
                       </button>
                     )}
-                  {(document.created_by === currentUserId ||
-                    (isAdmin &&
-                      (document.is_shared || document.delete_pending))) && (
+                  {isAdmin && (
                     <>
                       {!document.delete_pending && (
                         <button

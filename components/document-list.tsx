@@ -74,7 +74,7 @@ export function DocumentList({
   const section = status === "archived" ? "/arsip" : "/dokumen";
   return (
     <>
-      {(status === "active" || (admin && archiveFolderId)) && (
+      {admin && (status === "active" || archiveFolderId) && (
         <DocumentUpload
           userId={user.id}
           archiveFolderId={archiveFolderId ?? undefined}

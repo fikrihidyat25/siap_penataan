@@ -124,7 +124,7 @@ try {
       })
       .throwOnError();
   }
-  const author = officers[0].page;
+  const author = (await signedInPage(accounts.admin)).page;
   stage = "unggah dan unduh RAB";
   await author.goto(origin + "/paket/" + pkg.id);
   await author.getByRole("link", { name: "RAB", exact: true }).click();
@@ -200,7 +200,7 @@ try {
     "Setujui sebagai PPK",
   ].entries()) {
     stage = "tindakan " + roles[index];
-    const page = officers[index].page;
+    const page = index === 0 ? author : officers[index].page;
     await page.goto(detail);
     await page.getByRole("button", { name: action, exact: true }).waitFor();
     assert.equal(

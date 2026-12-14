@@ -24,8 +24,10 @@ do $$ begin
  begin perform public.change_own_document((select id from public.documents limit 1),'archive'); raise exception 'Nonpemilik dapat mengarsipkan'; exception when insufficient_privilege then null; end;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000013',true);
-select public.change_own_document(id,'share') from public.documents where not is_shared;
-select public.change_own_document(id,'archive') from public.documents where file_path like '%/bersama';
+do $$ begin
+ begin perform public.change_own_document((select id from public.documents where not is_shared),'share'); raise exception 'Pegawai dapat membagikan'; exception when insufficient_privilege then null; end;
+ begin perform public.change_own_document((select id from public.documents where is_shared),'archive'); raise exception 'Pegawai dapat mengarsipkan'; exception when insufficient_privilege then null; end;
+end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
 select public.set_employee_status('00000000-0000-4000-8000-000000000012',false);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);

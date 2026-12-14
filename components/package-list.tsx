@@ -131,6 +131,7 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
           />
         </div>
       ) : (
+        admin &&
         stage === "Perencanaan" && (
           <Link className="button-primary mb-5" href="/paket/baru">
             Buat paket pekerjaan

@@ -124,7 +124,7 @@ try {
       detailRequests.push(resource);
     switch (resource) {
       case "memberships":
-        return send({ role: "employee", status: "active" });
+        return send({ role: "admin", status: "active" });
       case "package_summary": {
         const budget = url.searchParams.get("budget_source");
         const or = url.searchParams.get("or");

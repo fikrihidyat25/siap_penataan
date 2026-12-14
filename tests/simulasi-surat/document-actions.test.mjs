@@ -17,7 +17,7 @@ test("Edit dan hapus satu dokumen dengan peran, lampiran, dan Storage terisolasi
     await db.exec(await readFile(new URL(file, migrations), "utf8"));
   }
   await db.exec(
-    "alter table storage.objects enable row level security; grant select, delete on storage.objects to authenticated",
+    "alter table storage.objects enable row level security; grant select, insert, delete on storage.objects to authenticated",
   );
   const [owner, admin, colleague, selected, attached] = Array.from(
     { length: 5 },
@@ -53,6 +53,9 @@ test("Edit dan hapus satu dokumen dengan peran, lampiran, dan Storage terisolasi
     "update public.memberships set status='active',role=case when id=$1 then 'admin' else 'employee' end",
     [admin],
   );
+  await query("update public.memberships set role='admin' where id=$1", [
+    owner,
+  ]);
   await signIn(owner);
   const [{ id: pkg }] = await query(
     "insert into public.work_packages(name,code,fiscal_year,status,stage,budget_source) values('Paket uji','PAKET-UJI',2026,'Berjalan','Perencanaan','APBD') returning id",
@@ -74,8 +77,32 @@ test("Edit dan hapus satu dokumen dengan peran, lampiran, dan Storage terisolasi
   }
   await query("select public.change_own_document($1,'archive')", [selected]);
   await signIn(colleague);
+  for (const bucket of ["documents", "letter-originals"]) {
+    await assert.rejects(
+      query("insert into storage.objects values($1,$2)", [
+        bucket,
+        colleague + "/" + randomUUID(),
+      ]),
+      { code: "42501" },
+    );
+  }
+  const blockedId = randomUUID();
+  await assert.rejects(
+    query(
+      "insert into public.documents(id,title,file_name,file_path,mime_type,size_bytes,created_by) values($1,'Uji','uji.pdf',$2,'application/pdf',100,$3)",
+      [blockedId, colleague + "/" + blockedId, colleague],
+    ),
+    { code: "42501" },
+  );
   assert.equal((await query("select id from public.documents")).length, 2);
   await assert.rejects(edit("Surat", "Perubahan", null), { code: "42501" });
+  await assert.rejects(remove(selected), { code: "42501" });
+  await db.exec("reset role");
+  await query("update public.memberships set role='employee' where id=$1", [
+    owner,
+  ]);
+  await signIn(owner);
+  await assert.rejects(edit("Surat", "Ganti", null), { code: "42501" });
   await assert.rejects(remove(selected), { code: "42501" });
   await signIn(admin);
   await query("select public.set_employee_status($1,false)", [owner]);
@@ -84,6 +111,7 @@ test("Edit dan hapus satu dokumen dengan peran, lampiran, dan Storage terisolasi
   await assert.rejects(remove(selected), { code: "42501" });
   await signIn(admin);
   await query("select public.set_employee_status($1,true)", [owner]);
+  await query("select public.promote_employee($1)", [owner]);
   await signIn(owner);
   await assert.rejects(edit("Surat", "  ", null), { code: "22023" });
   await assert.rejects(edit("Surat", "Revisi", "a".repeat(1001)), {
@@ -106,7 +134,9 @@ test("Edit dan hapus satu dokumen dengan peran, lampiran, dan Storage terisolasi
     ],
   );
   await db.exec("reset role");
-  await query("insert into storage.objects values('letter-originals',$1)",[owner+"/test.pdf"]);
+  await query("insert into storage.objects values('letter-originals',$1)", [
+    owner + "/test.pdf",
+  ]);
   await signIn(owner);
   const [{ id: letter }] = await query(
     "select public.save_uploaded_letter(null,$1,0,'Surat umum','01','Pengajuan','PPK',array[$2::uuid],auth.uid()::text||'/test.pdf','test.pdf') as id",
@@ -158,9 +188,10 @@ test("Edit dan hapus satu dokumen dengan peran, lampiran, dan Storage terisolasi
   assert.deepEqual(await query("select id from public.documents"), [
     { id: attached },
   ]);
-  assert.deepEqual(await query("select name from storage.objects where bucket_id='documents'"), [
-    { name: owner + "/" + attached },
-  ]);
+  assert.deepEqual(
+    await query("select name from storage.objects where bucket_id='documents'"),
+    [{ name: owner + "/" + attached }],
+  );
   await db.exec("reset role");
   assert.deepEqual(
     (

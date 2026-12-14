@@ -31,6 +31,10 @@ const UserContext = createContext<User | null>(null);
 const AdminContext = createContext(false);
 export const useWorkspaceAdmin = () => useContext(AdminContext);
 
+export function AdminOnly({ children }: { children: React.ReactNode }) {
+  return useWorkspaceAdmin() ? children : null;
+}
+
 export function useWorkspaceUser() {
   const user = useContext(UserContext);
   if (!user) throw new Error("Halaman memerlukan sesi pengguna.");
@@ -398,7 +402,8 @@ export function Workspace({ children }: { children: React.ReactNode }) {
               {!/^\/paket\/[^/]+\/folder\/[^/]+\/?$/.test(path) && (
                 <WorkspaceBreadcrumb section={section} />
               )}
-              {path === memberLink.href && !admin ? (
+              {[memberLink.href, "/paket/baru", "/surat/baru"].includes(path) &&
+              !admin ? (
                 <h1>Halaman ini khusus admin.</h1>
               ) : (
                 children

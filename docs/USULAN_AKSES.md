@@ -5,8 +5,8 @@ Model P3 yang disetujui menggunakan dua peran operasional. Akun tersimpan di Sup
 | Status | Dokumen | Akun |
 | --- | --- | --- |
 | Menunggu aktivasi atau nonaktif | Tidak dapat membuka ruang dokumen | Dapat masuk untuk memeriksa status |
-| Pegawai aktif | Membaca dan mengunduh dokumen bersama serta dokumen privat miliknya. Mengunggah, mengedit judul/keterangan, mengarsipkan, dan menghapus berkas miliknya. Lampiran surat dan riwayat pengajuan dilindungi dari penghapusan. | Melihat status sendiri |
-| Admin aktif | Hak pegawai aktif, serta mengedit judul/keterangan dan menghapus dokumen bersama yang diunggah pegawai lain, termasuk di Arsip. Perlindungan lampiran surat juga berlaku untuk admin. | Melihat direktori, mengaktifkan atau menonaktifkan pegawai, dan menjadikan pegawai aktif sebagai admin |
+| Pegawai aktif | Membaca dan mengunduh dokumen bersama serta dokumen privat miliknya. Hak baca berlaku juga untuk unggahan lamanya. Pemeriksaan, permintaan revisi dan persetujuan mengikuti penugasan. Lampiran surat dan riwayat pengajuan dilindungi dari penghapusan. | Melihat status sendiri |
+| Admin aktif | Mengelola paket, folder, dokumen bersama, berkas privat sendiri, arsip dan draf surat. Mengajukan atas nama Penyedia Jasa. Pemeriksaan dan persetujuan mengikuti penugasan. Perlindungan lampiran surat juga berlaku untuk admin. | Melihat direktori, mengaktifkan atau menonaktifkan pegawai, dan menjadikan pegawai aktif sebagai admin |
 
 Berkas yang sudah ada sebelum P3 tetap privat sampai pemilik memilih **Bagikan**. Tautan unduhan yang sudah diterbitkan memiliki masa berlaku 60 detik. Perubahan status akses menghentikan permintaan baru.
 

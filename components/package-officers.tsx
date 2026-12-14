@@ -49,6 +49,10 @@ export function PackageOfficers({ pkg }: { pkg: string }) {
       <summary className="cursor-pointer font-semibold">
         Atur petugas surat untuk paket ini
       </summary>
+      <p className="section-note">
+        Admin mengajukan surat atas nama Penyedia Jasa. Tetapkan pemeriksa mulai
+        dari Konsultan Pengawas hingga PPK.
+      </p>
       {error ? (
         <p className="notice">
           Daftar gagal dimuat. <button onClick={reload}>Coba lagi</button>

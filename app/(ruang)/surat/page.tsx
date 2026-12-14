@@ -1,4 +1,5 @@
 import { LetterList } from "@/components/letter-list";
+import { AdminOnly } from "@/components/workspace";
 import Link from "next/link";
 export default async function Letters({ searchParams }: PageProps<"/surat">) {
   const inbox = (await searchParams).daftar === "tindakan";
@@ -6,9 +7,11 @@ export default async function Letters({ searchParams }: PageProps<"/surat">) {
     <>
       <div className="page-heading">
         <h1>Surat</h1>
-        <Link className="button-primary" href="/surat/baru">
-          Unggah surat
-        </Link>
+        <AdminOnly>
+          <Link className="button-primary" href="/surat/baru">
+            Unggah surat
+          </Link>
+        </AdminOnly>
       </div>
       <nav aria-label="Daftar surat" className="mb-5 flex flex-wrap gap-2">
         <Link

@@ -65,22 +65,24 @@ export function PackageDetail({
       </Link>
       <div className="page-heading mt-4">
         <h1 className="break-words">{record.name}</h1>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="button-primary"
-            disabled={!folders.length}
-            onClick={() => {
-              setChoosingUpload(true);
-              firstFolder.current?.focus();
-            }}
-          >
-            Unggah berkas
-          </button>
-          <Link className="button-secondary" href={"/surat/baru?paket=" + id}>
-            Unggah surat terkait
-          </Link>
-        </div>
+        {admin && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="button-primary"
+              disabled={!folders.length}
+              onClick={() => {
+                setChoosingUpload(true);
+                firstFolder.current?.focus();
+              }}
+            >
+              Unggah berkas
+            </button>
+            <Link className="button-secondary" href={"/surat/baru?paket=" + id}>
+              Unggah surat terkait
+            </Link>
+          </div>
+        )}
       </div>
       <dl className="grid gap-4 border-y border-line bg-surface p-4 sm:grid-cols-4">
         {Object.entries({
@@ -107,12 +109,14 @@ export function PackageDetail({
           </div>
         )}
       </dl>
-      <PackageFolderCreate
-        packageId={id}
-        onCreated={(folderId) =>
-          router.push(packageDetailUrl(id, menu, folderId))
-        }
-      />
+      {admin && (
+        <PackageFolderCreate
+          packageId={id}
+          onCreated={(folderId) =>
+            router.push(packageDetailUrl(id, menu, folderId))
+          }
+        />
+      )}
       {choosingUpload && (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <p role="status">Pilih folder tujuan unggahan.</p>
@@ -166,7 +170,9 @@ export function PackageDetail({
           ? "Pengajuan dan status pencairan"
           : "Surat terkait"}
       </h2>
-      <LinkLetter pkg={id} onLinked={() => refreshLetters((n) => n + 1)} />
+      {admin && (
+        <LinkLetter pkg={id} onLinked={() => refreshLetters((n) => n + 1)} />
+      )}
       <LetterList key={letterRevision} pkg={id} />
       {admin && <PackageOfficers pkg={id} />}
     </>

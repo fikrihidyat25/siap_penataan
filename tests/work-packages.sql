@@ -12,7 +12,7 @@ do $$ begin
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
-update public.memberships set status='active' where id='00000000-0000-4000-8000-000000000044';
+update public.memberships set status='active',role='admin' where id='00000000-0000-4000-8000-000000000044';
 set local role authenticated;
 do $$
 declare package_uuid uuid; custom_folder uuid; test_doc uuid := gen_random_uuid();

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/browser";
 import { loadLetter, duties, stamp, formatStep } from "@/lib/letters";
 import { downloadDocument } from "@/lib/documents";
-import { useWorkspaceUser } from "./workspace";
+import { useWorkspaceUser, useWorkspaceAdmin } from "./workspace";
 import { LetterEditor } from "./letter-editor";
 import { useLoad } from "./use-load";
 export function LetterDetail({ id }: { id: string }) {
+  const admin = useWorkspaceAdmin();
   const user = useWorkspaceUser();
   const { data, error, reload } = useLoad(
     useCallback(() => loadLetter(id, user.id), [id, user.id]),
@@ -36,8 +37,7 @@ export function LetterDetail({ id }: { id: string }) {
     );
   if (!data) return <p role="status">Memuat surat…</p>;
   const { letter: l, history, duty, pkg, docs } = data;
-  const owner = l.created_by === user.id;
-  const canAct = l.step < 6 && duty === l.step + 1 && (l.step > 0 || owner);
+  const canAct = l.step === 0 ? admin : l.step < 6 && duty === l.step + 1;
   const label =
     l.step === 0
       ? "Ajukan surat"
@@ -74,7 +74,7 @@ export function LetterDetail({ id }: { id: string }) {
           </p>
           <h1>{l.subject}</h1>
         </div>
-        {owner && l.step === 0 && (
+        {admin && l.step === 0 && (
           <button
             className="button-secondary"
             onClick={() => setEditing(!editing)}
@@ -83,7 +83,7 @@ export function LetterDetail({ id }: { id: string }) {
           </button>
         )}
       </div>
-      {editing && owner && l.step === 0 ? (
+      {editing && admin && l.step === 0 ? (
         <LetterEditor
           initial={l}
           onSaved={() => {
@@ -135,9 +135,17 @@ export function LetterDetail({ id }: { id: string }) {
           ))}
         </article>
       )}
+      {admin && l.step === 0 && !editing && (
+        <p className="section-note">
+          Anda mengajukan surat atas nama Penyedia Jasa. Akun Anda akan tercatat
+          di riwayat.
+        </p>
+      )}
       {canAct && !editing && (
         <section className="my-5 space-y-3">
-          <h2 className="section-title">Tindakan {duties[duty]}</h2>
+          <h2 className="section-title">
+            Tindakan {l.step === 0 ? "Penyedia Jasa" : duties[duty]}
+          </h2>
           <label className="label">
             Catatan
             <textarea
@@ -167,11 +175,8 @@ export function LetterDetail({ id }: { id: string }) {
           </div>
         </section>
       )}
-      {l.step === 0 && owner && !canAct && (
-        <p className="section-note">
-          Penugasan Penyedia Jasa pada paket ini diperlukan untuk mengajukan
-          draf.
-        </p>
+      {l.step === 0 && !admin && (
+        <p className="section-note">Admin dapat mengajukan draf ini.</p>
       )}
       {l.step === 6 && (
         <div className="my-4 flex flex-wrap items-center gap-4">
