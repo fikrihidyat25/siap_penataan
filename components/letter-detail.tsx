@@ -7,13 +7,13 @@ import { downloadDocument } from "@/lib/documents";
 import { useWorkspaceUser, useWorkspaceAdmin } from "./workspace";
 import { LetterEditor } from "./letter-editor";
 import { useLoad } from "./use-load";
-export function LetterDetail({ id }: { id: string }) {
+export function LetterDetail({ id, edit }: { id: string; edit: boolean }) {
   const admin = useWorkspaceAdmin();
   const user = useWorkspaceUser();
   const { data, error, reload } = useLoad(
     useCallback(() => loadLetter(id, user.id), [id, user.id]),
   );
-  const [editing, setEditing] = useState(false);
+  const [editorOpen, setEditing] = useState(edit);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -37,6 +37,7 @@ export function LetterDetail({ id }: { id: string }) {
     );
   if (!data) return <p role="status">Memuat surat…</p>;
   const { letter: l, history, duty, pkg, docs } = data;
+  const editing = editorOpen && admin && l.step === 0;
   const canAct = l.step === 0 ? admin : l.step < 6 && duty === l.step + 1;
   const label =
     l.step === 0
@@ -83,7 +84,7 @@ export function LetterDetail({ id }: { id: string }) {
           </button>
         )}
       </div>
-      {editing && admin && l.step === 0 ? (
+      {editing ? (
         <LetterEditor
           initial={l}
           onSaved={() => {

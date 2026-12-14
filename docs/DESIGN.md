@@ -22,6 +22,6 @@ Target WCAG 2.2 AA. Test contrast, keyboard focus, labels, accessible dialogs, t
 
 ## Revisi daftar dan formulir
 
-Perencanaan menampilkan nomor urut lintas halaman, identitas paket, jumlah dokumen, serta tindakan sesuai izin. Pencarian nama/kode, tahun, dan status diterapkan saat nilai berubah. Halaman Buat paket hanya menampilkan formulir. Tahun anggaran empat digit mengikuti tahun berjalan dan dapat diganti.
+Semua daftar paket menampilkan nomor urut lintas halaman, identitas paket, jumlah dokumen, serta tindakan sesuai izin. Di Perencanaan, pencarian nama/kode, tahun, dan status diterapkan saat nilai berubah. Halaman Buat paket hanya menampilkan formulir. Tahun anggaran empat digit mengikuti tahun berjalan dan dapat diganti.
 
-Folder paket menyediakan pemilih berkas langsung. Daftar surat menyediakan aksi Buka untuk menuju detail dan tindakan sesuai tahap. Di Arsip, folder arsip admin, dokumen yang diarsipkan, dan surat final memiliki bagian tersendiri. Tabel Pengguna menampilkan nomor, nama, email, jabatan, peran akses, status dan aksi.
+Folder paket menyediakan pemilih berkas langsung. Daftar surat menampilkan nomor urut, perihal, nomor surat, tujuan, status, waktu perubahan dan aksi Buka. Admin dapat memilih Edit untuk draf dan revisi. Hapus hanya tersedia bagi admin untuk draf yang belum pernah diajukan. Di Arsip, folder arsip admin, dokumen yang diarsipkan, dan surat final memiliki bagian tersendiri. Tabel Pengguna menampilkan nomor, nama, email, jabatan, peran akses, status dan aksi.

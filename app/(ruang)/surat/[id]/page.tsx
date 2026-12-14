@@ -1,5 +1,9 @@
 import { LetterDetail } from "@/components/letter-detail";
-export default async function Page({ params }: PageProps<"/surat/[id]">) {
+export default async function Page({
+  params,
+  searchParams,
+}: PageProps<"/surat/[id]">) {
   const { id } = await params;
-  return <LetterDetail key={id} id={id} />;
+  const edit = (await searchParams).aksi === "edit";
+  return <LetterDetail key={id + String(edit)} id={id} edit={edit} />;
 }

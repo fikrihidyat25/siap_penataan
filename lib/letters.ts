@@ -73,6 +73,49 @@ export function requireData<T>(result: {
     throw new Error("Data tidak tersedia untuk akun ini.");
   return result.data;
 }
+export const lettersPerPage = 15;
+export type LetterRow = Pick<
+  Letter,
+  "id" | "number" | "subject" | "recipient" | "step" | "version"
+> & {
+  updated_at: string;
+  returned: boolean;
+};
+
+export async function listLetters(
+  page: number,
+  inbox: boolean,
+  final: boolean,
+  pkg?: string,
+) {
+  let query = createClient()
+    .from("letter_list")
+    .select("id,number,subject,recipient,step,version,updated_at,returned", {
+      count: "exact",
+    })
+    .order("updated_at", { ascending: false })
+    .order("id");
+  if (inbox) query = query.eq("in_inbox", true);
+  if (pkg) query = query.eq("package_id", pkg);
+  if (final) query = query.eq("step", 6);
+  const first = page * lettersPerPage;
+  const result = await query.range(first, first + lettersPerPage - 1);
+  return { rows: requireData(result) as LetterRow[], count: result.count ?? 0 };
+}
+
+export async function deleteDraft(row: LetterRow) {
+  const { error } = await createClient().rpc("delete_letter_draft", {
+    letter: row.id,
+    expected: row.version,
+  });
+  if (error)
+    throw new Error(
+      error.code === "P0002"
+        ? "Draf berubah, sudah dihapus, atau pernah diajukan. Periksa kembali daftar surat."
+        : "Draf gagal dihapus. Periksa koneksi dan hak akses Anda.",
+    );
+}
+
 export async function loadLetter(id: string, userId: string) {
   const db = createClient();
   const letter = requireData(

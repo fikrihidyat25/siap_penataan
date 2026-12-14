@@ -197,7 +197,15 @@ export function Workspace({ children }: { children: React.ReactNode }) {
             .single();
           if (active && !redirecting)
             setMembership(
-              result.error ? { role: "", status: "unavailable" } : result.data,
+              result.error
+                ? {
+                    role: "",
+                    status:
+                      result.error.code === "PGRST116"
+                        ? "missing"
+                        : "unavailable",
+                  }
+                : result.data,
             );
         } else if (
           !error ||
@@ -266,6 +274,8 @@ export function Workspace({ children }: { children: React.ReactNode }) {
   if (membership.status !== "active") {
     const messages: Record<string, string> = {
       pending: "Akun Anda menunggu aktivasi admin.",
+      missing:
+        "Akun Anda tidak terdaftar di ruang kerja. Hubungi admin untuk memeriksa akses.",
       inactive: "Akun Anda dinonaktifkan. Hubungi admin untuk memeriksa akses.",
       unavailable:
         "Anda sudah masuk. Status akses belum dapat dimuat. Hubungi pengelola jika masalah berlanjut.",

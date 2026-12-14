@@ -32,4 +32,30 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011'
 select public.set_employee_status('00000000-0000-4000-8000-000000000012',false);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000012',true);
 do $$ begin if exists(select from public.documents) then raise exception 'Akun nonaktif masih bisa membaca'; end if; end $$;
+do $$ begin
+ begin perform public.remove_employee('00000000-0000-4000-8000-000000000013'); raise exception 'Pegawai menghapus akun'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
+do $$
+declare target uuid:='00000000-0000-4000-8000-000000000013'; pkg uuid;
+begin
+ begin perform public.remove_employee(auth.uid()); raise exception 'Admin menghapus diri'; exception when no_data_found then null; end;
+ insert into public.work_packages(name,code,fiscal_year,status,stage,budget_source)
+ values('Uji pengguna','USR',2026,'Berjalan','Perencanaan','APBD') returning id into pkg;
+ perform public.assign_letter_duty(pkg,target,2);
+ if public.remove_employee(target)<>1 then raise exception 'Penugasan belum dilepas'; end if;
+ if exists(select from public.package_officers where user_id=target)
+ or exists(select from public.member_directory(0) where id=target)
+ or exists(select from public.employee_directory() where id=target) then raise exception 'Pegawai masih terdaftar'; end if;
+ begin perform public.remove_employee(target); raise exception 'Terhapus dua kali'; exception when no_data_found then null; end;
+ perform public.remove_employee('00000000-0000-4000-8000-000000000012');
+ perform set_config('request.jwt.claim.sub',target::text,true);
+ if public.active_employee() or exists(select from public.documents) then raise exception 'Akses masih terbuka'; end if;
+end $$;
+reset role;
+do $$ begin
+ if (select count(*) from public.documents where created_by='00000000-0000-4000-8000-000000000013')<>2
+ or not exists(select from public.access_events where subject='00000000-0000-4000-8000-000000000013' and action='remove_employee')
+ then raise exception 'Dokumen atau audit hilang'; end if;
+end $$;
 rollback;

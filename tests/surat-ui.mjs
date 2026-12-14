@@ -56,6 +56,7 @@ original.addPage();
 original.text("Halaman kedua", 20, 20);
 const bytes = Buffer.from(original.output("arraybuffer"));
 let letter;
+let duplicate = true;
 const history = [];
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
@@ -117,9 +118,13 @@ try {
     }
     const resource = url.pathname.split("/").at(-1);
     if (
-      ["documents", "letter_inbox", "work_activity", "letter_drafts"].includes(
-        resource,
-      )
+      [
+        "documents",
+        "letter_inbox",
+        "letter_list",
+        "work_activity",
+        "letter_drafts",
+      ].includes(resource)
     )
       detailRequests.push(resource);
     switch (resource) {
@@ -159,6 +164,27 @@ try {
         return send(history);
       case "letter_inbox":
         return send([]);
+      case "letter_list": {
+        if (!letter) return send([]);
+        const item = {
+          ...letter,
+          returned: false,
+          updated_at: "2026-12-14T03:00:00Z",
+        };
+        const items = duplicate
+          ? [item, { ...item, id: "duplicate", number: "UJI/02" }]
+          : [item];
+        headers["content-range"] =
+          "0-" + (items.length - 1) + "/" + items.length;
+        return send(items);
+      }
+      case "delete_letter_draft":
+        assert.deepEqual(req.postDataJSON(), {
+          letter: "duplicate",
+          expected: 0,
+        });
+        duplicate = false;
+        return send(null);
       case "work_activity":
         return send([]);
       case "save_uploaded_letter": {
@@ -274,15 +300,32 @@ try {
   await page.getByLabel("Tujuan").fill("PPK");
   await page.getByLabel("Nomor surat").fill("UJI/01");
   await page.getByLabel("Perihal").fill("Pengajuan pencairan pekerjaan");
-  await page
-    .locator('input[name="original"]')
-    .setInputFiles({
-      name: "surat-uji.pdf",
-      mimeType: "application/pdf",
-      buffer: bytes,
-    });
+  await page.locator('input[name="original"]').setInputFiles({
+    name: "surat-uji.pdf",
+    mimeType: "application/pdf",
+    buffer: bytes,
+  });
   await page.getByRole("checkbox", { name: /RAB uji/ }).check();
   await page.getByRole("button", { name: "Simpan draf" }).click();
+  await page.getByRole("button", { name: "Ajukan surat" }).waitFor();
+  await page.goto(origin + "/surat");
+  await page.getByText("UJI/02", { exact: true }).waitFor();
+  await mkdir("docs/qa/surat", { recursive: true });
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await page.screenshot({ path: "docs/qa/surat/daftar-" + width + ".png" });
+  }
+  await page.getByRole("button", { name: /Hapus draf .*UJI\/02/ }).click();
+  await page.getByText(/dihapus dari daftar surat/).waitFor();
+  assert.equal(await page.getByText("UJI/02", { exact: true }).count(), 0);
+  await page.getByRole("link", { name: /Edit draf .*UJI\/01/ }).click();
+  assert.equal(await page.getByLabel("Nomor surat").inputValue(), "UJI/01");
+  await page.getByRole("button", { name: "Tutup editor" }).click();
   for (const [index, action] of [
     "Ajukan surat",
     "Teruskan pemeriksaan",

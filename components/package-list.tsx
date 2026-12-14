@@ -235,7 +235,7 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
             <thead className="border-b border-line bg-canvas">
               <tr>
                 {[
-                  ...(stage === "Perencanaan" ? ["No."] : []),
+                  "No.",
                   "Nama paket",
                   "Kode",
                   "Tahun",
@@ -258,11 +258,9 @@ export function PackageList({ filters }: { filters: PackageFilters }) {
             <tbody>
               {result.rows.map((row, index) => (
                 <tr className="border-b border-line last:border-0" key={row.id}>
-                  {stage === "Perencanaan" && (
-                    <td className="p-3">
-                      {(page - 1) * packagePageSize + index + 1}
-                    </td>
-                  )}
+                  <td className="p-3 tabular-nums">
+                    {(page - 1) * packagePageSize + index + 1}
+                  </td>
                   <td className="p-3">
                     <Link
                       className="action-link break-words"
